@@ -10,6 +10,7 @@ import userRoutes from './routes/user.routes';
 import enrollmentRoutes from './routes/enrollment.routes';
 import moduleRoutes from './routes/module.routes';
 import moduleTemplateRoutes from './routes/moduleTemplate.routes';
+import gradingRoutes from './routes/grading.routes';
 import { errorHandler } from './middleware/errorHandler';
 import './config/passport';
 
@@ -36,6 +37,7 @@ app.use('/api/users', userRoutes);
 app.use('/api', enrollmentRoutes); // Enrollment and student routes
 app.use('/api', moduleRoutes); // Module routes
 app.use('/api/module-templates', moduleTemplateRoutes); // Module template routes
+app.use('/api', gradingRoutes); // Auto-grading routes
 
 // Health check
 app.get('/api/health', (req, res) => {

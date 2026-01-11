@@ -15,7 +15,9 @@ import EditCourse from './pages/instructor/EditCourse';
 import ModuleLibrary from './pages/instructor/ModuleLibrary';
 import ModuleTemplateView from './pages/instructor/ModuleTemplateView';
 import ModuleTemplateEdit from './pages/instructor/ModuleTemplateEdit';
+import RubricBuilder from './pages/instructor/RubricBuilder';
 import StudentDashboard from './pages/StudentDashboard';
+import GradingResults from './pages/student/GradingResults';
 import AdminDashboard from './pages/AdminDashboard';
 
 const theme = createTheme({
@@ -150,6 +152,26 @@ function App() {
               <PrivateRoute>
                 <Layout>
                   <ModuleTemplateEdit />
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/assignments/:assignmentId/rubrics"
+            element={
+              <PrivateRoute>
+                <Layout>
+                  <RubricBuilder />
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/submissions/:submissionId/results"
+            element={
+              <PrivateRoute>
+                <Layout>
+                  <GradingResults />
                 </Layout>
               </PrivateRoute>
             }

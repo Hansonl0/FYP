@@ -29,8 +29,10 @@ import {
   Assignment as AssignmentIcon,
   Upload as UploadIcon,
   Visibility as VisibilityIcon,
+  Info as InfoIcon,
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
+import { useViewMode } from '../context/ViewModeContext';
 import api from '../services/api';
 import FileSubmissionDialog from '../components/FileSubmissionDialog';
 
@@ -68,6 +70,7 @@ interface AssignmentWithSubmission {
 export default function StudentDashboard() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const { viewMode, canSwitchViews } = useViewMode();
 
   const [assignments, setAssignments] = useState<AssignmentWithSubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,6 +80,9 @@ export default function StudentDashboard() {
   const [showCodespaceSnackbar, setShowCodespaceSnackbar] = useState(false);
   const [submissionDialogOpen, setSubmissionDialogOpen] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
+
+  // Check if instructor/admin is viewing as student
+  const isViewingAsStudent = canSwitchViews && viewMode === 'student' && (user?.role === 'INSTRUCTOR' || user?.role === 'ADMIN');
 
   useEffect(() => {
     fetchAssignments();
@@ -199,6 +205,23 @@ export default function StudentDashboard() {
 
   return (
     <Box>
+      {/* View Mode Info Banner */}
+      {isViewingAsStudent && (
+        <Alert 
+          severity="info" 
+          icon={<InfoIcon />}
+          sx={{ mb: 3 }}
+        >
+          <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+            You are viewing as a Student for testing purposes
+          </Typography>
+          <Typography variant="caption">
+            This is how students see their assignments and submission interface. 
+            Switch back to Instructor/Admin view using the panel in the bottom-right corner.
+          </Typography>
+        </Alert>
+      )}
+
       {/* Header */}
       <Box sx={{ mb: 4 }}>
         <Typography variant="h4" gutterBottom>

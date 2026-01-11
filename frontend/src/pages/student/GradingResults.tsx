@@ -20,18 +20,26 @@ import {
   Cancel as CancelIcon,
   HourglassEmpty as PendingIcon,
   Error as ErrorIcon,
+  Info as InfoIcon,
 } from '@mui/icons-material';
+import { useAuthStore } from '../../store/authStore';
+import { useViewMode } from '../../context/ViewModeContext';
 import api from '../../services/api';
 import ReactMarkdown from 'react-markdown';
 
 const GradingResults: React.FC = () => {
   const { submissionId } = useParams<{ submissionId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const { viewMode, canSwitchViews } = useViewMode();
 
   const [submission, setSubmission] = useState<any>(null);
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Check if instructor/admin is viewing as student
+  const isViewingAsStudent = canSwitchViews && viewMode === 'student' && (user?.role === 'INSTRUCTOR' || user?.role === 'ADMIN');
 
   useEffect(() => {
     fetchResults();
@@ -98,6 +106,22 @@ const GradingResults: React.FC = () => {
 
   return (
     <Box sx={{ p: 3 }}>
+      {/* View Mode Info Banner */}
+      {isViewingAsStudent && (
+        <Alert 
+          severity="info" 
+          icon={<InfoIcon />}
+          sx={{ mb: 3 }}
+        >
+          <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+            Viewing Student Results Page (Testing Mode)
+          </Typography>
+          <Typography variant="caption">
+            This is how students see their auto-grading results and feedback.
+          </Typography>
+        </Alert>
+      )}
+
       {/* Header */}
       <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h4">Auto-Grading Results</Typography>

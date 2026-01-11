@@ -49,7 +49,16 @@ export default function ViewModeSwitcher({ currentMode, onChange, isInstructorSw
           },
         }}
       >
-        <Tooltip title="Student View" placement="left">
+        <Tooltip 
+          title={
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 0.5 }}>Student View</Typography>
+              <Typography variant="caption">See what students see: assignments, submissions, and results</Typography>
+            </Box>
+          } 
+          placement="left"
+          arrow
+        >
           <ToggleButton value="student" aria-label="student view">
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <StudentIcon />
@@ -58,7 +67,16 @@ export default function ViewModeSwitcher({ currentMode, onChange, isInstructorSw
           </ToggleButton>
         </Tooltip>
 
-        <Tooltip title="Instructor View" placement="left">
+        <Tooltip 
+          title={
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 0.5 }}>Instructor View</Typography>
+              <Typography variant="caption">Manage courses, create assignments, and configure auto-grading</Typography>
+            </Box>
+          } 
+          placement="left"
+          arrow
+        >
           <ToggleButton value="instructor" aria-label="instructor view">
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <InstructorIcon />
@@ -68,7 +86,16 @@ export default function ViewModeSwitcher({ currentMode, onChange, isInstructorSw
         </Tooltip>
 
         {!isInstructorSwitching && (
-          <Tooltip title="Admin View" placement="left">
+          <Tooltip 
+            title={
+              <Box>
+                <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 0.5 }}>Admin View</Typography>
+                <Typography variant="caption">System administration and user management</Typography>
+              </Box>
+            } 
+            placement="left"
+            arrow
+          >
             <ToggleButton value="admin" aria-label="admin view">
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <AdminIcon />

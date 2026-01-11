@@ -12,16 +12,21 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   // View mode state for ADMIN and INSTRUCTOR users
   const canSwitchViews = user?.role === 'ADMIN' || user?.role === 'INSTRUCTOR';
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    // Safety check: if user is not loaded yet, default to student
+    if (!user) {
+      return 'student';
+    }
+    
     if (!canSwitchViews) {
-      return user?.role === 'INSTRUCTOR' ? 'instructor' : 'student';
+      return user.role === 'INSTRUCTOR' ? 'instructor' : 'student';
     }
     // Load from localStorage for view-switching users
-    const storageKey = user?.role === 'ADMIN' ? 'adminViewMode' : 'instructorViewMode';
+    const storageKey = user.role === 'ADMIN' ? 'adminViewMode' : 'instructorViewMode';
     const savedMode = localStorage.getItem(storageKey) as ViewMode | null;
     
-    if (user?.role === 'ADMIN') {
+    if (user.role === 'ADMIN') {
       return savedMode || 'admin';
-    } else if (user?.role === 'INSTRUCTOR') {
+    } else if (user.role === 'INSTRUCTOR') {
       // Instructors can only view as student or instructor
       return (savedMode === 'student' || savedMode === 'instructor') ? savedMode : 'instructor';
     }
@@ -31,13 +36,35 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   // Track previous view mode to detect explicit changes
   const [previousViewMode, setPreviousViewMode] = useState<ViewMode>(viewMode);
 
+  // Sync viewMode when user loads (after login)
+  useEffect(() => {
+    if (user && canSwitchViews) {
+      const storageKey = user.role === 'ADMIN' ? 'adminViewMode' : 'instructorViewMode';
+      const savedMode = localStorage.getItem(storageKey) as ViewMode | null;
+      
+      if (savedMode && savedMode !== viewMode) {
+        setViewMode(savedMode);
+      } else if (!savedMode) {
+        // Set default if no saved mode
+        const defaultMode = user.role === 'ADMIN' ? 'admin' : 'instructor';
+        setViewMode(defaultMode);
+      }
+    } else if (user && !canSwitchViews) {
+      // Regular student - ensure viewMode is student
+      const mode = user.role === 'INSTRUCTOR' ? 'instructor' : 'student';
+      if (viewMode !== mode) {
+        setViewMode(mode);
+      }
+    }
+  }, [user, canSwitchViews]);
+
   // Save view mode to localStorage when it changes
   useEffect(() => {
-    if (canSwitchViews) {
-      const storageKey = user?.role === 'ADMIN' ? 'adminViewMode' : 'instructorViewMode';
+    if (user && canSwitchViews) {
+      const storageKey = user.role === 'ADMIN' ? 'adminViewMode' : 'instructorViewMode';
       localStorage.setItem(storageKey, viewMode);
     }
-  }, [viewMode, user?.role, canSwitchViews]);
+  }, [viewMode, user, canSwitchViews]);
 
   // Auto-navigate ONLY when view mode explicitly changes (avoid redirect loop)
   useEffect(() => {

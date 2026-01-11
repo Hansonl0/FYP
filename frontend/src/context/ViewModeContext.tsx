@@ -27,7 +27,12 @@ export function ViewModeProvider({
 export function useViewMode() {
   const context = useContext(ViewModeContext);
   if (context === undefined) {
-    throw new Error('useViewMode must be used within a ViewModeProvider');
+    // Provide default values if context is not available
+    // This prevents errors during initial render or in routes without provider
+    return {
+      viewMode: 'student' as ViewMode,
+      canSwitchViews: false,
+    };
   }
   return context;
 }

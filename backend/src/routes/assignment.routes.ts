@@ -4,6 +4,7 @@ import { verifyModuleOwnership } from '../middleware/courseOwnership';
 import assignmentService from '../services/assignment.service';
 import codespaceService from '../services/codespace.service';
 import githubService from '../services/github.service';
+import githubContentService from '../services/github-content.service';
 import { UserRole } from '@prisma/client';
 
 const router = Router();
@@ -185,6 +186,84 @@ router.post('/assignments/:id/submit-file', async (req, res, next) => {
       message: 'Assignment submitted successfully. Auto-grading will begin shortly.',
     });
   } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/assignments/:id/submit-from-codespace - Submit assignment from Codespace
+ * Accessible by students
+ * Fetches code from student's GitHub repository and submits
+ */
+router.post('/assignments/:id/submit-from-codespace', async (req, res, next) => {
+  try {
+    const { id: assignmentId } = req.params;
+    const { filePath, branch } = req.body;
+    const user = req.user as any;
+
+    if (!filePath) {
+      return res.status(400).json({ 
+        error: 'File path is required (e.g., "main.py" or "src/index.js")' 
+      });
+    }
+
+    // Get the student's codespace for this assignment
+    const codespace = await codespaceService.getCodespaceForAssignment(
+      user.id,
+      assignmentId
+    );
+
+    if (!codespace || !codespace.repoUrl) {
+      return res.status(400).json({ 
+        error: 'No Codespace found for this assignment. Please launch a Codespace first.' 
+      });
+    }
+
+    // Fetch file content from GitHub
+    const fileData = await githubContentService.getFileContent(
+      codespace.repoUrl,
+      filePath,
+      user.id,
+      branch || 'main'
+    );
+
+    // Detect language from file extension
+    const ext = fileData.fileName.split('.').pop()?.toLowerCase();
+    const langMap: { [key: string]: string } = {
+      js: 'javascript',
+      ts: 'typescript',
+      py: 'python',
+      java: 'java',
+      cpp: 'cpp',
+      c: 'cpp',
+      html: 'html',
+      css: 'css',
+      sql: 'sql',
+    };
+
+    const fileLanguage = (ext && langMap[ext]) || 'plaintext';
+
+    // Submit the file
+    const submission = await assignmentService.submitAssignmentFile(
+      assignmentId,
+      user.id,
+      fileData.content,
+      fileData.fileName,
+      fileLanguage,
+      'CODESPACE_DIRECT' // Mark as codespace submission
+    );
+
+    res.json({
+      success: true,
+      submission,
+      fileInfo: {
+        fileName: fileData.fileName,
+        size: fileData.size,
+        sha: fileData.sha,
+      },
+      message: 'Code submitted successfully from Codespace! Auto-grading will begin shortly.',
+    });
+  } catch (error: any) {
     next(error);
   }
 });

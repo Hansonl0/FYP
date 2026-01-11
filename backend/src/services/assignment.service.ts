@@ -200,7 +200,8 @@ export class AssignmentService {
     studentId: string,
     fileContent: string,
     fileName?: string,
-    fileLanguage?: string
+    fileLanguage?: string,
+    submissionType: string = 'FILE_UPLOAD'
   ) {
     // Check if assignment has auto-grading enabled
     const assignment = await prisma.assignment.findUnique({
@@ -220,7 +221,7 @@ export class AssignmentService {
         fileContent,
         fileName,
         fileLanguage,
-        submissionType: 'FILE_UPLOAD',
+        submissionType,
         status: AssignmentStatus.SUBMITTED,
         submittedAt: new Date(),
         gradingStatus: assignment?.autoGradingEnabled ? 'PENDING' : 'PENDING',
@@ -231,7 +232,7 @@ export class AssignmentService {
         fileContent,
         fileName,
         fileLanguage,
-        submissionType: 'FILE_UPLOAD',
+        submissionType,
         status: AssignmentStatus.SUBMITTED,
         submittedAt: new Date(),
       },

@@ -74,38 +74,53 @@ export default function Dashboard() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    console.log('[Dashboard] useEffect triggered', { isInstructor, user: user?.name, viewMode, canSwitchViews });
     fetchDashboardData();
   }, [isInstructor]);
 
   const fetchDashboardData = async () => {
     try {
+      console.log('[Dashboard] Fetching data...', { isInstructor, userId: user?.id });
       setLoading(true);
       setError('');
 
       if (isInstructor) {
         // Fetch all courses and filter by instructor
+        console.log('[Dashboard] Fetching instructor courses');
         const response = await api.get('/courses');
+        console.log('[Dashboard] Courses response:', response.data);
         const instructorCourses = response.data.courses.filter(
           (course: any) => course.instructor.id === user?.id
         );
+        console.log('[Dashboard] Instructor courses:', instructorCourses);
         setManagedCourses(instructorCourses);
       } else {
         // Fetch enrolled courses for student
+        console.log('[Dashboard] Fetching student courses');
         const response = await api.get('/students/me/courses');
+        console.log('[Dashboard] Student courses response:', response.data);
         setEnrolledCourses(response.data.courses || []);
       }
+      console.log('[Dashboard] Data fetched successfully');
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to fetch dashboard data');
-      console.error('Dashboard fetch error:', err);
+      const errorMsg = err.response?.data?.error || 'Failed to fetch dashboard data';
+      console.error('[Dashboard] Fetch error:', err, errorMsg);
+      setError(errorMsg);
     } finally {
+      console.log('[Dashboard] Setting loading to false');
       setLoading(false);
     }
   };
 
+  console.log('[Dashboard] Render state:', { loading, isInstructor, enrolledCoursesCount: enrolledCourses.length, managedCoursesCount: managedCourses.length, error });
+
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 5 }}>
         <CircularProgress />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+          Loading dashboard...
+        </Typography>
       </Box>
     );
   }

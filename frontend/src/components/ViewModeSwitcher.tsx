@@ -4,6 +4,7 @@ import {
   ToggleButton,
   Tooltip,
   Paper,
+  Typography,
 } from '@mui/material';
 import {
   School as InstructorIcon,

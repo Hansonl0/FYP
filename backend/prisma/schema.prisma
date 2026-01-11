@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum AssignmentStatus {
+  PENDING
+  SUBMITTED
+  GRADED
+}
+
+model User {
+  id                String              @id @default(uuid())
+  githubId          String              @unique
+  email             String              @unique
+  username          String              @unique
+  name              String
+  avatarUrl         String?
+  role              UserRole            @default(STUDENT)
+  githubAccessToken String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  
+  coursesInstructed Course[]            @relation("InstructorCourses")
+  enrollments       CourseEnrollment[]
+  assignments       AssignmentSubmission[]
+  codespaces        Codespace[]
+  moduleTemplates   ModuleTemplate[]    @relation("CreatedTemplates")
+  
+  @@index([email])
+  @@index([githubId])
+}
+
+model Course {
+  id          String             @id @default(uuid())
+  title       String
+  description String             @db.Text
+  instructorId String
+  instructor  User               @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Cascade)
+  published   Boolean            @default(false)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  
+  modules     Module[]
+  enrollments CourseEnrollment[]
+  
+  @@index([instructorId])
+}
+
+model Module {
+  id               String          @id @default(uuid())
+  title            String
+  description      String?         @db.Text
+  order            Int
+  courseId         String
+  course           Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  
+  // Template relationship (optional)
+  templateId       String?
+  template         ModuleTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  syncWithTemplate Boolean         @default(false)
+  
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  
+  lessons          Lesson[]
+  assignments      Assignment[]
+  
+  @@index([courseId])
+  @@index([templateId])
+}
+
+model Lesson {
+  id          String   @id @default(uuid())
+  title       String
+  content     String   @db.Text
+  order       Int
+  moduleId    String
+  module      Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([moduleId])
+}
+
+model Assignment {
+  id            String                 @id @default(uuid())
+  title         String
+  description   String                 @db.Text
+  dueDate       DateTime?
+  moduleId      String
+  module        Module                 @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  repoTemplate  String?                // GitHub repository URL
+  skeletonCode  String?                @db.Text // Direct code input
+  fileName      String?                // Filename for skeleton code (e.g., "index.js")
+  language      String?                // Programming language (e.g., "javascript", "python")
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  
+  submissions AssignmentSubmission[]
+  
+  @@index([moduleId])
+}
+
+model AssignmentSubmission {
+  id           String           @id @default(uuid())
+  assignmentId String
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  repoUrl      String?
+  status       AssignmentStatus @default(PENDING)
+  grade        Float?
+  feedback     String?          @db.Text
+  submittedAt  DateTime?
+  gradedAt     DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  
+  @@unique([assignmentId, studentId])
+  @@index([assignmentId])
+  @@index([studentId])
+}
+
+model CourseEnrollment {
+  id         String   @id @default(uuid())
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  enrolledAt DateTime @default(now())
+  
+  @@unique([courseId, studentId])
+  @@index([courseId])
+  @@index([studentId])
+}
+
+model Codespace {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  repoUrl     String
+  codespaceUrl String?
+  status      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([userId])
+}
+
+model ModuleTemplate {
+  id          String   @id @default(uuid())
+  title       String
+  description String?  @db.Text
+  category    String?  // e.g., "Language", "Math", "Science", "Programming"
+  isPublic    Boolean  @default(false)
+  createdById String
+  createdBy   User     @relation("CreatedTemplates", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Modules using this template
+  modules              Module[]
+  // Template assignments (defaults for new instances)
+  templateAssignments  TemplateAssignment[]
+  
+  @@index([category])
+  @@index([createdById])
+  @@index([isPublic])
+}
+
+model TemplateAssignment {
+  id           String         @id @default(uuid())
+  templateId   String
+  template     ModuleTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  title        String
+  description  String         @db.Text
+  repoTemplate String?
+  skeletonCode String?        @db.Text
+  fileName     String?
+  language     String?
+  order        Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  
+  @@index([templateId])
+  @@index([order])
+}

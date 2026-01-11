@@ -119,6 +119,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 Module Library
               </Button>
             )}
+            {showInstructorFeatures && (
+              <Button color="inherit" onClick={() => navigate('/submissions')}>
+                Submissions
+              </Button>
+            )}
             {isAdmin && (effectiveViewMode === 'admin') && (
               <Button color="inherit" onClick={() => navigate('/admin/dashboard')}>
                 Admin

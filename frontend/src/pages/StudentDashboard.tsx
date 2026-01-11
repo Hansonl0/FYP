@@ -15,6 +15,7 @@ import {
   Snackbar,
   Link,
   IconButton,
+  ButtonGroup,
 } from '@mui/material';
 import {
   Code as CodeIcon,
@@ -26,9 +27,12 @@ import {
   CheckCircle as CheckCircleIcon,
   PendingActions as PendingIcon,
   Assignment as AssignmentIcon,
+  Upload as UploadIcon,
+  Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
 import api from '../services/api';
+import FileSubmissionDialog from '../components/FileSubmissionDialog';
 
 interface Assignment {
   id: string;
@@ -71,6 +75,8 @@ export default function StudentDashboard() {
   const [launchingAssignment, setLaunchingAssignment] = useState<string | null>(null);
   const [codespaceUrl, setCodespaceUrl] = useState<string | null>(null);
   const [showCodespaceSnackbar, setShowCodespaceSnackbar] = useState(false);
+  const [submissionDialogOpen, setSubmissionDialogOpen] = useState(false);
+  const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
 
   useEffect(() => {
     fetchAssignments();
@@ -289,20 +295,46 @@ export default function StudentDashboard() {
                   )}
                 </CardContent>
 
-                <CardActions sx={{ justifyContent: 'space-between', px: 2, pb: 2 }}>
-                  <Button
-                    variant="contained"
-                    startIcon={<PlayArrowIcon />}
-                    onClick={() => handleLaunchCodespace(assignment.id)}
-                    disabled={launchingAssignment === assignment.id}
-                    fullWidth
-                  >
-                    {launchingAssignment === assignment.id
-                      ? 'Launching...'
-                      : submission?.repoUrl
-                      ? 'Open Codespace'
-                      : 'Start Assignment'}
-                  </Button>
+                <CardActions sx={{ px: 2, pb: 2, flexDirection: 'column', gap: 1 }}>
+                  {/* View Results Button (if graded) */}
+                  {submission?.status === 'GRADED' && (
+                    <Button
+                      variant="outlined"
+                      startIcon={<VisibilityIcon />}
+                      fullWidth
+                      onClick={() => navigate(`/submissions/${submission.id}/results`)}
+                    >
+                      View Results
+                    </Button>
+                  )}
+
+                  {/* Submission Options */}
+                  {submission?.status !== 'GRADED' && (
+                    <ButtonGroup fullWidth variant="contained">
+                      <Button
+                        startIcon={<PlayArrowIcon />}
+                        onClick={() => handleLaunchCodespace(assignment.id)}
+                        disabled={launchingAssignment === assignment.id}
+                        sx={{ flex: 1 }}
+                      >
+                        {launchingAssignment === assignment.id
+                          ? 'Launching...'
+                          : submission?.repoUrl
+                          ? 'Codespace'
+                          : 'Codespace'}
+                      </Button>
+                      <Button
+                        startIcon={<UploadIcon />}
+                        onClick={() => {
+                          setSelectedAssignment(assignment);
+                          setSubmissionDialogOpen(true);
+                        }}
+                        sx={{ flex: 1 }}
+                      >
+                        Submit File
+                      </Button>
+                    </ButtonGroup>
+                  )}
                 </CardActions>
               </Card>
             </Grid>
@@ -356,6 +388,23 @@ export default function StudentDashboard() {
           </Box>
         </Alert>
       </Snackbar>
+
+      {/* File Submission Dialog */}
+      {selectedAssignment && (
+        <FileSubmissionDialog
+          open={submissionDialogOpen}
+          onClose={() => {
+            setSubmissionDialogOpen(false);
+            setSelectedAssignment(null);
+          }}
+          assignmentId={selectedAssignment.id}
+          assignmentTitle={selectedAssignment.title}
+          onSubmitSuccess={() => {
+            fetchAssignments();
+            setError('');
+          }}
+        />
+      )}
     </Box>
   );
 }

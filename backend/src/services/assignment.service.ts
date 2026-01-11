@@ -156,7 +156,7 @@ export class AssignmentService {
   }
 
   /**
-   * Submit an assignment
+   * Submit an assignment (GitHub repo workflow)
    */
   async submitAssignment(assignmentId: string, studentId: string, repoUrl: string) {
     return await prisma.assignmentSubmission.upsert({
@@ -168,6 +168,7 @@ export class AssignmentService {
       },
       update: {
         repoUrl,
+        submissionType: 'CODESPACE',
         status: AssignmentStatus.SUBMITTED,
         submittedAt: new Date(),
       },
@@ -175,6 +176,7 @@ export class AssignmentService {
         assignmentId,
         studentId,
         repoUrl,
+        submissionType: 'CODESPACE',
         status: AssignmentStatus.SUBMITTED,
         submittedAt: new Date(),
       },
@@ -187,6 +189,75 @@ export class AssignmentService {
         },
       },
     });
+  }
+
+  /**
+   * Submit an assignment with file content (direct file submission)
+   * Automatically triggers auto-grading if enabled
+   */
+  async submitAssignmentFile(
+    assignmentId: string,
+    studentId: string,
+    fileContent: string,
+    fileName?: string,
+    fileLanguage?: string
+  ) {
+    // Check if assignment has auto-grading enabled
+    const assignment = await prisma.assignment.findUnique({
+      where: { id: assignmentId },
+      select: { autoGradingEnabled: true },
+    });
+
+    // Create or update submission
+    const submission = await prisma.assignmentSubmission.upsert({
+      where: {
+        assignmentId_studentId: {
+          assignmentId,
+          studentId,
+        },
+      },
+      update: {
+        fileContent,
+        fileName,
+        fileLanguage,
+        submissionType: 'FILE_UPLOAD',
+        status: AssignmentStatus.SUBMITTED,
+        submittedAt: new Date(),
+        gradingStatus: assignment?.autoGradingEnabled ? 'PENDING' : 'PENDING',
+      },
+      create: {
+        assignmentId,
+        studentId,
+        fileContent,
+        fileName,
+        fileLanguage,
+        submissionType: 'FILE_UPLOAD',
+        status: AssignmentStatus.SUBMITTED,
+        submittedAt: new Date(),
+      },
+      include: {
+        assignment: {
+          select: {
+            id: true,
+            title: true,
+            autoGradingEnabled: true,
+          },
+        },
+      },
+    });
+
+    // Trigger auto-grading asynchronously if enabled
+    if (assignment?.autoGradingEnabled) {
+      // Import grading service dynamically to avoid circular deps
+      const { default: gradingService } = await import('./grading.service');
+      
+      // Trigger async (non-blocking)
+      gradingService.executeGrading(submission.id).catch((error) => {
+        console.error(`Auto-grading failed for submission ${submission.id}:`, error);
+      });
+    }
+
+    return submission;
   }
 
   /**

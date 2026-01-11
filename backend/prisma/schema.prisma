@@ -134,7 +134,11 @@ model AssignmentSubmission {
   assignment         Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   studentId          String
   student            User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  repoUrl            String?
+  repoUrl            String?          // GitHub repo URL (for codespace workflow)
+  fileContent        String?          @db.Text // Direct file content submission
+  fileName           String?          // Name of submitted file (e.g., "main.py")
+  fileLanguage       String?          // Language of submitted file
+  submissionType     String           @default("CODESPACE") // CODESPACE, FILE_UPLOAD, CODE_PASTE
   status             AssignmentStatus @default(PENDING)
   grade              Float?           // Manual grade
   feedback           String?          @db.Text // Manual feedback

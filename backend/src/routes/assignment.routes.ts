@@ -127,7 +127,7 @@ router.delete(
 );
 
 /**
- * POST /api/assignments/:id/submit - Submit assignment
+ * POST /api/assignments/:id/submit - Submit assignment (GitHub repo)
  * Accessible by students
  */
 router.post('/assignments/:id/submit', async (req, res, next) => {
@@ -150,6 +150,39 @@ router.post('/assignments/:id/submit', async (req, res, next) => {
       success: true,
       submission,
       message: 'Assignment submitted successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/assignments/:id/submit-file - Submit assignment with file content
+ * Accessible by students
+ * Auto-triggers grading if enabled
+ */
+router.post('/assignments/:id/submit-file', async (req, res, next) => {
+  try {
+    const { id: assignmentId } = req.params;
+    const { fileContent, fileName, fileLanguage } = req.body;
+    const user = req.user as any;
+
+    if (!fileContent) {
+      return res.status(400).json({ error: 'File content is required' });
+    }
+
+    const submission = await assignmentService.submitAssignmentFile(
+      assignmentId,
+      user.id,
+      fileContent,
+      fileName,
+      fileLanguage
+    );
+
+    res.json({
+      success: true,
+      submission,
+      message: 'Assignment submitted successfully. Auto-grading will begin shortly.',
     });
   } catch (error) {
     next(error);

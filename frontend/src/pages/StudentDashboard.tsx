@@ -35,6 +35,7 @@ import { useAuthStore } from '../store/authStore';
 import { useViewMode } from '../context/ViewModeContext';
 import api from '../services/api';
 import FileSubmissionDialog from '../components/FileSubmissionDialog';
+import CodespaceSubmissionDialog from '../components/CodespaceSubmissionDialog';
 
 interface Assignment {
   id: string;
@@ -79,6 +80,7 @@ export default function StudentDashboard() {
   const [codespaceUrl, setCodespaceUrl] = useState<string | null>(null);
   const [showCodespaceSnackbar, setShowCodespaceSnackbar] = useState(false);
   const [submissionDialogOpen, setSubmissionDialogOpen] = useState(false);
+  const [codespaceSubmissionDialogOpen, setCodespaceSubmissionDialogOpen] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
 
   // Check if instructor/admin is viewing as student
@@ -333,30 +335,44 @@ export default function StudentDashboard() {
 
                   {/* Submission Options */}
                   {submission?.status !== 'GRADED' && (
-                    <ButtonGroup fullWidth variant="contained">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Button
+                        variant="contained"
+                        fullWidth
                         startIcon={<PlayArrowIcon />}
                         onClick={() => handleLaunchCodespace(assignment.id)}
                         disabled={launchingAssignment === assignment.id}
-                        sx={{ flex: 1 }}
                       >
                         {launchingAssignment === assignment.id
                           ? 'Launching...'
-                          : submission?.repoUrl
-                          ? 'Codespace'
-                          : 'Codespace'}
+                          : 'Launch Codespace'}
                       </Button>
-                      <Button
-                        startIcon={<UploadIcon />}
-                        onClick={() => {
-                          setSelectedAssignment(assignment);
-                          setSubmissionDialogOpen(true);
-                        }}
-                        sx={{ flex: 1 }}
-                      >
-                        Submit File
-                      </Button>
-                    </ButtonGroup>
+                      
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                          variant="outlined"
+                          fullWidth
+                          startIcon={<GitHubIcon />}
+                          onClick={() => {
+                            setSelectedAssignment(assignment);
+                            setCodespaceSubmissionDialogOpen(true);
+                          }}
+                        >
+                          Submit from Codespace
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          fullWidth
+                          startIcon={<UploadIcon />}
+                          onClick={() => {
+                            setSelectedAssignment(assignment);
+                            setSubmissionDialogOpen(true);
+                          }}
+                        >
+                          Upload/Paste
+                        </Button>
+                      </Box>
+                    </Box>
                   )}
                 </CardActions>
               </Card>
@@ -418,6 +434,23 @@ export default function StudentDashboard() {
           open={submissionDialogOpen}
           onClose={() => {
             setSubmissionDialogOpen(false);
+            setSelectedAssignment(null);
+          }}
+          assignmentId={selectedAssignment.id}
+          assignmentTitle={selectedAssignment.title}
+          onSubmitSuccess={() => {
+            fetchAssignments();
+            setError('');
+          }}
+        />
+      )}
+
+      {/* Codespace Submission Dialog */}
+      {selectedAssignment && (
+        <CodespaceSubmissionDialog
+          open={codespaceSubmissionDialogOpen}
+          onClose={() => {
+            setCodespaceSubmissionDialogOpen(false);
             setSelectedAssignment(null);
           }}
           assignmentId={selectedAssignment.id}

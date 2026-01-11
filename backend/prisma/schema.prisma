@@ -19,6 +19,20 @@ enum AssignmentStatus {
   GRADED
 }
 
+enum RubricType {
+  TEST_SUITE
+  OUTPUT_MATCH
+  CODE_ANALYSIS
+  MANUAL
+}
+
+enum GradingStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 model User {
   id                String              @id @default(uuid())
   githubId          String              @unique
@@ -94,38 +108,47 @@ model Lesson {
 }
 
 model Assignment {
-  id            String                 @id @default(uuid())
-  title         String
-  description   String                 @db.Text
-  dueDate       DateTime?
-  moduleId      String
-  module        Module                 @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  repoTemplate  String?                // GitHub repository URL
-  skeletonCode  String?                @db.Text // Direct code input
-  fileName      String?                // Filename for skeleton code (e.g., "index.js")
-  language      String?                // Programming language (e.g., "javascript", "python")
-  createdAt     DateTime               @default(now())
-  updatedAt     DateTime               @updatedAt
+  id                  String                 @id @default(uuid())
+  title               String
+  description         String                 @db.Text
+  dueDate             DateTime?
+  moduleId            String
+  module              Module                 @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  repoTemplate        String?                // GitHub repository URL
+  skeletonCode        String?                @db.Text // Direct code input
+  fileName            String?                // Filename for skeleton code (e.g., "index.js")
+  language            String?                // Programming language (e.g., "javascript", "python")
+  autoGradingEnabled  Boolean                @default(false) // Feature flag per assignment
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
   
-  submissions AssignmentSubmission[]
+  submissions    AssignmentSubmission[]
+  gradingRubrics GradingRubric[]
   
   @@index([moduleId])
 }
 
 model AssignmentSubmission {
-  id           String           @id @default(uuid())
-  assignmentId String
-  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  studentId    String
-  student      User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  repoUrl      String?
-  status       AssignmentStatus @default(PENDING)
-  grade        Float?
-  feedback     String?          @db.Text
-  submittedAt  DateTime?
-  gradedAt     DateTime?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  id                 String           @id @default(uuid())
+  assignmentId       String
+  assignment         Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId          String
+  student            User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  repoUrl            String?
+  status             AssignmentStatus @default(PENDING)
+  grade              Float?           // Manual grade
+  feedback           String?          @db.Text // Manual feedback
+  autoGradeScore     Float?           // Auto-grading score
+  autoGradeFeedback  String?          @db.Text // Auto-generated feedback
+  manualGradeScore   Float?           // Manual override score
+  finalScore         Float?           // Combined final score
+  gradingStatus      GradingStatus    @default(PENDING) // Auto-grading status
+  submittedAt        DateTime?
+  gradedAt           DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  
+  gradingResults GradingResult[]
   
   @@unique([assignmentId, studentId])
   @@index([assignmentId])
@@ -196,4 +219,57 @@ model TemplateAssignment {
   
   @@index([templateId])
   @@index([order])
+}
+
+model GradingRubric {
+  id             String         @id @default(uuid())
+  assignmentId   String
+  assignment     Assignment     @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  type           RubricType
+  name           String         // e.g., "Output Correctness", "Code Structure"
+  description    String?        @db.Text
+  configuration  Json           // Flexible config for different rubric types
+  weight         Float          // Weight in final score (0-1)
+  maxScore       Float          // Maximum points for this rubric
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  
+  testCases      TestCase[]
+  gradingResults GradingResult[]
+  
+  @@index([assignmentId])
+}
+
+model TestCase {
+  id             String        @id @default(uuid())
+  rubricId       String
+  rubric         GradingRubric @relation(fields: [rubricId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?       @db.Text
+  input          Json?         // Test input data
+  expectedOutput Json?         // Expected result
+  timeout        Int           @default(5000) // Max execution time in ms
+  weight         Float         @default(1.0)  // Weight within rubric
+  isHidden       Boolean       @default(false) // Hide from students before submission
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  
+  @@index([rubricId])
+}
+
+model GradingResult {
+  id               String               @id @default(uuid())
+  submissionId     String
+  submission       AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  rubricId         String
+  rubric           GradingRubric        @relation(fields: [rubricId], references: [id], onDelete: Cascade)
+  score            Float                // Score achieved
+  maxScore         Float                // Maximum possible score
+  passed           Boolean              // Whether rubric passed
+  feedback         String?              @db.Text // Detailed feedback
+  executionDetails Json?                // Logs, errors, timing info
+  gradedAt         DateTime             @default(now())
+  
+  @@index([submissionId])
+  @@index([rubricId])
 }

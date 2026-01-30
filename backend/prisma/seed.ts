@@ -2,14 +2,18 @@ import { PrismaClient, UserRole } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-// Configure your admin and tutor accounts here
+// Configure your admin (super admin) and tutor accounts here
+// Users listed under `admins` will have full ADMIN permissions, including
+// the ability to assign/remove other users as ADMIN or INSTRUCTOR via the
+// admin API.
 const ROLE_ASSIGNMENTS = {
-  // Add GitHub usernames or emails here
+  // GitHub usernames or emails for super admin accounts
   admins: [
-    'Hansonl0', // Replace with actual GitHub username
+    'Hansonl0', // Primary super admin account
   ],
+  // Optional: additional instructor-only accounts (non-admin)
   instructors: [
-    '', // Replace with actual GitHub username
+    // 'some-instructor-username',
   ],
 };
 

@@ -1,13 +1,16 @@
-import { Box, AppBar, Toolbar, Typography, Button, Container, Chip } from '@mui/material';
+import { Box, AppBar, Toolbar, Typography, Button, Container, Chip, IconButton } from '@mui/material';
+import { Menu as MenuIcon } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import ViewModeSwitcher, { ViewMode } from './ViewModeSwitcher';
 import { ViewModeProvider } from '../context/ViewModeContext';
+import Sidebar from './Sidebar';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   
   // View mode state for ADMIN and INSTRUCTOR users
   const canSwitchViews = user?.role === 'ADMIN' || user?.role === 'INSTRUCTOR';
@@ -100,66 +103,70 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <ViewModeProvider viewMode={viewMode} canSwitchViews={canSwitchViews}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-        <AppBar position="static">
-          <Toolbar>
-            <Typography variant="h6" component="div" sx={{ flexGrow: 1, cursor: 'pointer' }} onClick={() => navigate('/dashboard')}>
-              Codespace Learning
-            </Typography>
-            <Button color="inherit" onClick={() => navigate('/courses')}>
-              Courses
-            </Button>
-            {showStudentFeatures && (
-              <Button color="inherit" onClick={() => navigate('/my-assignments')}>
-                My Assignments
-              </Button>
-            )}
-            {showInstructorFeatures && (
-              <Button color="inherit" onClick={() => navigate('/module-library')}>
-                Module Library
-              </Button>
-            )}
-            {showInstructorFeatures && (
-              <Button color="inherit" onClick={() => navigate('/submissions')}>
-                Submissions
-              </Button>
-            )}
-            {isAdmin && (effectiveViewMode === 'admin') && (
-              <Button color="inherit" onClick={() => navigate('/admin/dashboard')}>
-                Admin
-              </Button>
-            )}
-            <Button color="inherit" onClick={() => navigate('/dashboard')}>
-              Dashboard
-            </Button>
-            {canSwitchViews && (
-              <Chip
-                label={viewMode.toUpperCase()}
-                size="small"
-                color="primary"
-                sx={{ ml: 2, fontWeight: 'bold' }}
-              />
-            )}
-            <Typography variant="body1" sx={{ mx: 2 }}>
-              {user?.name}
-            </Typography>
-            <Button color="inherit" onClick={handleLogout}>
-              Logout
-            </Button>
-          </Toolbar>
-        </AppBar>
-        <Container component="main" sx={{ mt: 4, mb: 4, flexGrow: 1 }}>
-          {children}
-        </Container>
+      <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+        {/* Sidebar */}
+        <Sidebar open={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} />
         
-        {/* View Mode Switcher - For ADMIN and INSTRUCTOR users */}
-        {canSwitchViews && (
-          <ViewModeSwitcher 
-            currentMode={viewMode} 
-            onChange={handleViewModeChange}
-            isInstructorSwitching={user?.role === 'INSTRUCTOR'}
-          />
-        )}
+        {/* Main Content Area */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
+          {/* Top AppBar */}
+          <AppBar 
+            position="static" 
+            sx={{ 
+              zIndex: (theme) => theme.zIndex.drawer - 1,
+              boxShadow: 'none',
+              borderBottom: 1,
+              borderColor: 'divider',
+            }}
+          >
+            <Toolbar>
+              <IconButton
+                color="inherit"
+                edge="start"
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                sx={{ mr: 2 }}
+              >
+                <MenuIcon />
+              </IconButton>
+              <Typography variant="h6" component="div" sx={{ flexGrow: 1, cursor: 'pointer' }} onClick={() => navigate('/dashboard')}>
+                Codespace Learning Platform
+              </Typography>
+              {canSwitchViews && (
+                <Chip
+                  label={viewMode.toUpperCase()}
+                  size="small"
+                  color="primary"
+                  sx={{ mr: 2, fontWeight: 'bold' }}
+                />
+              )}
+              <Button color="inherit" onClick={handleLogout}>
+                Logout
+              </Button>
+            </Toolbar>
+          </AppBar>
+          
+          {/* Page Content */}
+          <Box
+            component="main"
+            sx={{
+              flexGrow: 1,
+              p: 3,
+              bgcolor: 'background.default',
+              overflowY: 'auto',
+            }}
+          >
+            {children}
+          </Box>
+          
+          {/* View Mode Switcher - For ADMIN and INSTRUCTOR users */}
+          {canSwitchViews && (
+            <ViewModeSwitcher 
+              currentMode={viewMode} 
+              onChange={handleViewModeChange}
+              isInstructorSwitching={user?.role === 'INSTRUCTOR'}
+            />
+          )}
+        </Box>
       </Box>
     </ViewModeProvider>
   );

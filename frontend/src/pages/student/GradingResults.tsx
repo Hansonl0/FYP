@@ -21,7 +21,10 @@ import {
   HourglassEmpty as PendingIcon,
   Error as ErrorIcon,
   Info as InfoIcon,
+  Terminal as TerminalIcon,
+  ExpandMore as ExpandMoreIcon,
 } from '@mui/icons-material';
+import { Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
 import { useAuthStore } from '../../store/authStore';
 import { useViewMode } from '../../context/ViewModeContext';
 import api from '../../services/api';
@@ -246,6 +249,123 @@ const GradingResults: React.FC = () => {
                       </ListItem>
                     ))}
                   </List>
+                )}
+
+                {/* Execution Details & Console Output */}
+                {result.executionDetails && (
+                  <Accordion sx={{ mt: 2, ml: 4 }}>
+                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <TerminalIcon fontSize="small" />
+                        <Typography variant="body2" fontWeight="medium">
+                          Execution Details
+                        </Typography>
+                      </Box>
+                    </AccordionSummary>
+                    <AccordionDetails>
+                      {/* Console Output */}
+                      {(result.executionDetails.stdout || result.executionDetails.stderr) && (
+                        <Box sx={{ mb: 2 }}>
+                          {result.executionDetails.stdout && (
+                            <Box sx={{ mb: 1 }}>
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                Standard Output:
+                              </Typography>
+                              <Paper
+                                elevation={0}
+                                sx={{
+                                  p: 1.5,
+                                  bgcolor: 'grey.900',
+                                  color: 'success.light',
+                                  fontFamily: 'monospace',
+                                  fontSize: '0.75rem',
+                                  borderRadius: 1,
+                                  maxHeight: 300,
+                                  overflow: 'auto',
+                                }}
+                              >
+                                <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
+                                  {result.executionDetails.stdout}
+                                </pre>
+                              </Paper>
+                            </Box>
+                          )}
+                          {result.executionDetails.stderr && (
+                            <Box>
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                Standard Error:
+                              </Typography>
+                              <Paper
+                                elevation={0}
+                                sx={{
+                                  p: 1.5,
+                                  bgcolor: 'grey.900',
+                                  color: 'error.light',
+                                  fontFamily: 'monospace',
+                                  fontSize: '0.75rem',
+                                  borderRadius: 1,
+                                  maxHeight: 300,
+                                  overflow: 'auto',
+                                }}
+                              >
+                                <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
+                                  {result.executionDetails.stderr}
+                                </pre>
+                              </Paper>
+                            </Box>
+                          )}
+                        </Box>
+                      )}
+
+                      {/* Test Results Details */}
+                      {result.executionDetails.testResults && (
+                        <Box>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                            Test Results:
+                          </Typography>
+                          {result.executionDetails.testResults.map((test: any, idx: number) => (
+                            <Paper
+                              key={idx}
+                              elevation={0}
+                              sx={{
+                                p: 1.5,
+                                mb: 1,
+                                bgcolor: test.passed ? 'success.50' : 'error.50',
+                                borderLeft: 3,
+                                borderColor: test.passed ? 'success.main' : 'error.main',
+                              }}
+                            >
+                              <Typography variant="body2" fontWeight="bold">
+                                {test.passed ? '✓' : '✗'} {test.testName}
+                              </Typography>
+                              {test.expected && (
+                                <Typography variant="caption" display="block" sx={{ mt: 0.5 }}>
+                                  Expected: {test.expected}
+                                </Typography>
+                              )}
+                              {test.actual && (
+                                <Typography variant="caption" display="block">
+                                  Actual: {test.actual}
+                                </Typography>
+                              )}
+                            </Paper>
+                          ))}
+                        </Box>
+                      )}
+
+                      {/* Other Execution Info */}
+                      {result.executionDetails.executionTime && (
+                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+                          Execution time: {result.executionDetails.executionTime}ms
+                        </Typography>
+                      )}
+                      {result.executionDetails.exitCode !== undefined && (
+                        <Typography variant="caption" color="text.secondary" display="block">
+                          Exit code: {result.executionDetails.exitCode}
+                        </Typography>
+                      )}
+                    </AccordionDetails>
+                  </Accordion>
                 )}
 
                 {index < results.length - 1 && <Divider sx={{ mt: 2 }} />}

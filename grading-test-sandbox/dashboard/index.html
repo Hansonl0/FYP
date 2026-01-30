@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grading Test Sandbox - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .grade-a { color: #10b981; }
+        .grade-b { color: #3b82f6; }
+        .grade-c { color: #f59e0b; }
+        .grade-f { color: #ef4444; }
+
+        .results-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .submission-card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .submission-card:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+
+        .submission-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .submission-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .grade-badge {
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .grade-a-bg { background: #10b981; }
+        .grade-b-bg { background: #3b82f6; }
+        .grade-c-bg { background: #f59e0b; }
+        .grade-f-bg { background: #ef4444; }
+
+        .score-display {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .score-item {
+            flex: 1;
+        }
+
+        .score-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            transition: width 0.5s ease;
+        }
+
+        .rubrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .rubric-card {
+            background: white;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .rubric-passed {
+            border-left-color: #10b981;
+        }
+
+        .rubric-failed {
+            border-left-color: #ef4444;
+        }
+
+        .rubric-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .rubric-score {
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .rubric-feedback {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .icon {
+            font-size: 1.5em;
+        }
+
+        .icon-check { color: #10b981; }
+        .icon-cross { color: #ef4444; }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .button-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .button-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .button-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .button-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+        }
+
+        .comparison-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .comparison-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .code-block {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 Grading Test Sandbox Dashboard</h1>
+            <p>Visual interface for reviewing grading results</p>
+        </div>
+
+        <div class="controls">
+            <button class="button button-primary" onclick="loadResults()">🔄 Refresh Results</button>
+            <button class="button button-secondary" onclick="showInstructions()">📖 Instructions</button>
+            <button class="button button-secondary" onclick="downloadJSON()">💾 Download JSON</button>
+        </div>
+
+        <div id="stats" class="stats-grid"></div>
+        <div id="results" class="results-container"></div>
+    </div>
+
+    <script>
+        let allResults = null;
+
+        // Load results on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadResults();
+        });
+
+        async function loadResults() {
+            const resultsDiv = document.getElementById('results');
+            const statsDiv = document.getElementById('stats');
+            
+            resultsDiv.innerHTML = '<div class="loading">⏳ Loading results...</div>';
+            statsDiv.innerHTML = '';
+
+            try {
+                const response = await fetch('../results/all-results.json');
+                if (!response.ok) {
+                    throw new Error('Results file not found');
+                }
+                
+                allResults = await response.json();
+                
+                if (!allResults || allResults.length === 0) {
+                    showEmptyState();
+                    return;
+                }
+
+                displayStats(allResults);
+                displayResults(allResults);
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        function displayStats(results) {
+            const statsDiv = document.getElementById('stats');
+            
+            const totalSubmissions = results.length;
+            const avgScore = (results.reduce((sum, r) => sum + r.finalPercentage, 0) / totalSubmissions).toFixed(1);
+            const perfectScores = results.filter(r => r.finalPercentage === 100).length;
+            const passRate = ((results.filter(r => r.finalPercentage >= 60).length / totalSubmissions) * 100).toFixed(1);
+
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">Total Submissions</div>
+                    <div class="stat-number">${totalSubmissions}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Average Score</div>
+                    <div class="stat-number">${avgScore}%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Perfect Scores</div>
+                    <div class="stat-number grade-a">${perfectScores}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Pass Rate (≥60%)</div>
+                    <div class="stat-number grade-b">${passRate}%</div>
+                </div>
+            `;
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            
+            // Sort by score descending
+            results.sort((a, b) => b.finalPercentage - a.finalPercentage);
+
+            let html = '<h2 style="margin-bottom: 20px;">📊 Submission Results</h2>';
+            
+            // Comparison table
+            html += `
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Submission</th>
+                            <th>Language</th>
+                            <th>Grade</th>
+                            <th>Score</th>
+                            <th>Percentage</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            results.forEach((result, index) => {
+                const gradeClass = getGradeClass(result.letterGrade);
+                html += `
+                    <tr onclick="scrollToSubmission('${result.name}')">
+                        <td><strong>${index + 1}</strong></td>
+                        <td>${result.name}</td>
+                        <td>${result.language ? result.language.toUpperCase() : 'JS'}</td>
+                        <td><span class="${gradeClass}">${result.letterGrade}</span></td>
+                        <td>${result.finalScore}/${result.totalPoints}</td>
+                        <td><strong>${result.finalPercentage}%</strong></td>
+                        <td>${result.executionTime}ms</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+
+            // Detailed cards
+            html += '<h2 style="margin: 40px 0 20px;">📋 Detailed Results</h2>';
+
+            results.forEach(result => {
+                html += createSubmissionCard(result);
+            });
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function createSubmissionCard(result) {
+            const gradeClass = getGradeClass(result.letterGrade);
+            const gradeBgClass = getGradeBgClass(result.letterGrade);
+
+            let html = `
+                <div class="submission-card" id="${result.name}">
+                    <div class="submission-header">
+                        <div class="submission-title">${result.name}</div>
+                        <div class="grade-badge ${gradeBgClass}">${result.letterGrade}</div>
+                    </div>
+
+                    <div class="score-display">
+                        <div class="score-item">
+                            <div class="score-label">Final Score</div>
+                            <div class="score-value">${result.finalScore}/${result.totalPoints}</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">Percentage</div>
+                            <div class="score-value ${gradeClass}">${result.finalPercentage}%</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">Execution Time</div>
+                            <div class="score-value">${result.executionTime}ms</div>
+                        </div>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${result.finalPercentage}%">
+                            ${result.finalPercentage}%
+                        </div>
+                    </div>
+
+                    <div class="rubrics-grid">
+            `;
+
+            result.breakdown.forEach(rubric => {
+                const passed = rubric.passed ? 'rubric-passed' : 'rubric-failed';
+                const icon = rubric.passed ? '✅' : '❌';
+                
+                html += `
+                    <div class="rubric-card ${passed}">
+                        <div class="rubric-title">
+                            <span class="icon">${icon}</span>
+                            ${rubric.rubricName}
+                        </div>
+                        <div class="rubric-score">
+                            Score: ${rubric.score}/${rubric.maxScore} (${rubric.percentage}%)
+                        </div>
+                        <div class="rubric-score">
+                            Weight: ${rubric.weight}% | Contribution: ${rubric.weightedContribution}%
+                        </div>
+                        <div class="rubric-feedback">
+                            ${rubric.feedback}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            return html;
+        }
+
+        function getGradeClass(grade) {
+            if (grade.startsWith('A')) return 'grade-a';
+            if (grade.startsWith('B')) return 'grade-b';
+            if (grade.startsWith('C') || grade.startsWith('D')) return 'grade-c';
+            return 'grade-f';
+        }
+
+        function getGradeBgClass(grade) {
+            if (grade.startsWith('A')) return 'grade-a-bg';
+            if (grade.startsWith('B')) return 'grade-b-bg';
+            if (grade.startsWith('C') || grade.startsWith('D')) return 'grade-c-bg';
+            return 'grade-f-bg';
+        }
+
+        function showEmptyState() {
+            document.getElementById('results').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📁</div>
+                    <h2>No Results Found</h2>
+                    <p>Run <code>npm test</code> to generate grading results</p>
+                    <div class="code-block">npm test</div>
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            document.getElementById('results').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">⚠️</div>
+                    <h2>Error Loading Results</h2>
+                    <p>${message}</p>
+                    <p>Make sure to run tests first:</p>
+                    <div class="code-block">npm test</div>
+                </div>
+            `;
+        }
+
+        function showInstructions() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <h2>📖 How to Use This Dashboard</h2>
+                
+                <div class="info-box">
+                    <h3>Step 1: Run Tests</h3>
+                    <p>Open a terminal in the grading-test-sandbox directory and run:</p>
+                    <div class="code-block">npm test</div>
+                </div>
+
+                <div class="info-box">
+                    <h3>Step 2: View Results</h3>
+                    <p>Open this HTML file in your browser or click "Refresh Results"</p>
+                    <div class="code-block">dashboard/index.html</div>
+                </div>
+
+                <div class="info-box">
+                    <h3>Step 3: Analyze Results</h3>
+                    <ul>
+                        <li>📊 View overall statistics at the top</li>
+                        <li>📋 Compare all submissions in the table</li>
+                        <li>🔍 Click on table rows to jump to detailed results</li>
+                        <li>✅ See which rubrics passed/failed for each submission</li>
+                    </ul>
+                </div>
+
+                <div class="info-box">
+                    <h3>Available Commands</h3>
+                    <div class="code-block">
+# Test all submissions<br>
+npm test<br><br>
+# Test specific submission<br>
+npm run test:perfect<br>
+npm run test:partial<br>
+npm run test:failing<br><br>
+# Multi-language support<br>
+node scripts/test-grading-multi.js &lt;file&gt; &lt;rubric.json&gt;
+                    </div>
+                </div>
+
+                <button class="button button-primary" onclick="loadResults()">🔙 Back to Results</button>
+            `;
+        }
+
+        function downloadJSON() {
+            if (!allResults) {
+                alert('No results loaded. Please refresh first.');
+                return;
+            }
+
+            const dataStr = JSON.stringify(allResults, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `grading-results-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function scrollToSubmission(name) {
+            const element = document.getElementById(name);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                element.style.border = '3px solid #667eea';
+                setTimeout(() => {
+                    element.style.border = '2px solid #e9ecef';
+                }, 2000);
+            }
+        }
+    </script>
+</body>
+</html>

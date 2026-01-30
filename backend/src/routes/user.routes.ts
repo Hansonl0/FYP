@@ -5,6 +5,13 @@ import { UserRole, PrismaClient } from '@prisma/client';
 const router = Router();
 const prisma = new PrismaClient();
 
+// Super admin accounts have elevated privileges over regular admins.
+// They are the only ones allowed to promote/demote ADMIN users.
+// Keep this list in sync with backend/prisma/seed.ts ROLE_ASSIGNMENTS.admins.
+const SUPER_ADMINS: string[] = [
+  'Hansonl0', // GitHub username or email of the primary super admin
+];
+
 router.use(authenticate);
 
 // GET /api/users/profile - Get user profile
@@ -44,10 +51,49 @@ router.get('/', authorize(UserRole.ADMIN), async (req, res, next) => {
 router.put('/:userId/role', authorize(UserRole.ADMIN), async (req, res, next) => {
   try {
     const { userId } = req.params;
-    const { role } = req.body;
+    const { role } = req.body as { role: UserRole };
 
     if (!Object.values(UserRole).includes(role)) {
       return res.status(400).json({ error: 'Invalid role' });
+    }
+
+    // Enforce super admin rules:
+    // - Only super admins can change the role of an ADMIN user
+    // - Only super admins can assign the ADMIN role
+    const currentUser = req.user as any;
+    const isSuperAdmin =
+      !!currentUser &&
+      (SUPER_ADMINS.includes(currentUser.username) ||
+        (currentUser.email && SUPER_ADMINS.includes(currentUser.email)));
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    if (!targetUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const targetIsAdmin = targetUser.role === UserRole.ADMIN;
+    const assigningAdminRole = role === UserRole.ADMIN;
+
+    if (!isSuperAdmin && (targetIsAdmin || assigningAdminRole)) {
+      return res.status(403).json({
+        error:
+          'Only super admins can assign or remove ADMIN role. Please contact a super admin.',
+      });
+    }
+
+    // Prevent super admins from accidentally removing their own admin status
+    if (
+      isSuperAdmin &&
+      currentUser.id === userId &&
+      role !== UserRole.ADMIN
+    ) {
+      return res.status(400).json({
+        error: 'Super admins cannot change their own role to avoid locking out all admins.',
+      });
     }
 
     const user = await prisma.user.update({

@@ -312,6 +312,111 @@ router.post(
 );
 
 /**
+ * POST /api/submissions/:id/view-output - Run code to view output (no grading)
+ * Instructor/Admin only - For manual grading assistance
+ */
+router.post(
+  '/submissions/:id/view-output',
+  authorize(UserRole.INSTRUCTOR, UserRole.ADMIN),
+  async (req, res, next) => {
+    try {
+      const { id: submissionId } = req.params;
+      const githubActionsExecutor = require('../services/github-actions-executor.service').default;
+      const { Octokit } = require('@octokit/rest');
+      const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+
+      // Fetch submission
+      const submission = await prisma.assignmentSubmission.findUnique({
+        where: { id: submissionId },
+        include: {
+          assignment: {
+            include: {
+              gradingRubrics: {
+                include: {
+                  testCases: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!submission) {
+        return res.status(404).json({ error: 'Submission not found' });
+      }
+
+      if (!submission.repoUrl) {
+        return res.status(400).json({ error: 'No repository URL found for this submission' });
+      }
+
+      // Parse repo URL
+      const match = submission.repoUrl.match(/github\.com\/([^\/]+)\/([^\/\.]+)/);
+      if (!match) {
+        return res.status(400).json({ error: 'Invalid GitHub repository URL' });
+      }
+      const [, owner, repo] = match;
+
+      // Check if workflow file exists first
+      try {
+        await octokit.repos.getContent({
+          owner,
+          repo,
+          path: '.github/workflows/auto-grade.yml',
+        });
+      } catch (error: any) {
+        if (error.status === 404) {
+          return res.status(400).json({
+            error: 'Auto-grading workflow not found',
+            message:
+              'This repository does not have the auto-grade workflow file. To use code execution, add .github/workflows/auto-grade.yml to the repository. For now, please grade manually by viewing the code on GitHub.',
+            repoUrl: submission.repoUrl,
+          });
+        }
+      }
+
+      // Use simple test cases or create a basic one if none exist
+      let testCases = submission.assignment.gradingRubrics.flatMap((rubric: any) => {
+        return (rubric.testCases || []).map((tc: any) => ({
+          name: tc.name,
+          input: tc.input || '',
+          expectedOutput: tc.expectedOutput || '',
+        }));
+      });
+
+      // If no test cases, create a basic execution test
+      if (testCases.length === 0) {
+        testCases = [
+          {
+            name: 'Basic Execution',
+            input: '',
+            expectedOutput: '',
+          },
+        ];
+      }
+
+      const language = submission.fileLanguage || 'javascript';
+
+      // Trigger GitHub Actions (results will come via webhook but marked as view-only)
+      const result = await githubActionsExecutor.executeCode(
+        `view-${submissionId}`, // Special prefix to mark as view-only
+        submission.repoUrl,
+        testCases,
+        language
+      );
+
+      res.json({
+        success: true,
+        message: 'Code execution started. Results will appear shortly.',
+        workflowRunId: result.workflowRunId,
+      });
+    } catch (error: any) {
+      console.error('[API] View output failed:', error);
+      res.status(500).json({ error: error.message || 'Failed to execute code' });
+    }
+  }
+);
+
+/**
  * GET /api/submissions/:id/grading-results - Get detailed grading results
  */
 router.get('/submissions/:id/grading-results', async (req, res, next) => {

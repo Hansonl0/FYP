@@ -26,6 +26,7 @@ import {
   MenuItem,
   Snackbar,
   Link,
+  Tooltip,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -36,7 +37,10 @@ import {
   GitHub as GitHubIcon,
   OpenInNew as OpenInNewIcon,
   ContentCopy as ContentCopyIcon,
+  Assignment as AssignmentIcon,
+  Grading as GradingIcon,
 } from '@mui/icons-material';
+import GradingCriteriaDialog from '../../components/GradingCriteriaDialog';
 import api from '../../services/api';
 
 interface Module {
@@ -59,6 +63,9 @@ interface Assignment {
   skeletonCode?: string;
   fileName?: string;
   language?: string;
+  _count?: {
+    submissions: number;
+  };
 }
 
 interface ModuleWithAssignments extends Module {
@@ -100,6 +107,10 @@ export default function ManageModules() {
   const [previewingAssignment, setPreviewingAssignment] = useState<string | null>(null);
   const [codespaceUrl, setCodespaceUrl] = useState<string | null>(null);
   const [showCodespaceSnackbar, setShowCodespaceSnackbar] = useState(false);
+  
+  // Grading criteria dialog
+  const [gradingDialogOpen, setGradingDialogOpen] = useState(false);
+  const [selectedAssignmentForGrading, setSelectedAssignmentForGrading] = useState<Assignment | null>(null);
 
   useEffect(() => {
     fetchCourseDetails();
@@ -416,16 +427,41 @@ export default function ManageModules() {
                               )}
                             </Box>
                           </Box>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<VisibilityIcon />}
-                            onClick={() => handlePreviewCodespace(assignment.id)}
-                            disabled={previewingAssignment === assignment.id}
-                            sx={{ ml: 2, minWidth: '160px' }}
-                          >
-                            {previewingAssignment === assignment.id ? 'Launching...' : 'Preview Student View'}
-                          </Button>
+                          <Box sx={{ display: 'flex', gap: 1, ml: 2 }}>
+                            <Tooltip title="Set grading criteria for auto-grading">
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                color="info"
+                                startIcon={<GradingIcon />}
+                                onClick={() => {
+                                  setSelectedAssignmentForGrading(assignment);
+                                  setGradingDialogOpen(true);
+                                }}
+                              >
+                                Criteria
+                              </Button>
+                            </Tooltip>
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              startIcon={<AssignmentIcon />}
+                              onClick={() => navigate(`/submissions?assignmentId=${assignment.id}`)}
+                              sx={{ minWidth: '140px' }}
+                            >
+                              View Submissions{assignment._count?.submissions ? ` (${assignment._count.submissions})` : ''}
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              startIcon={<VisibilityIcon />}
+                              onClick={() => handlePreviewCodespace(assignment.id)}
+                              disabled={previewingAssignment === assignment.id}
+                              sx={{ minWidth: '160px' }}
+                            >
+                              {previewingAssignment === assignment.id ? 'Launching...' : 'Preview Student View'}
+                            </Button>
+                          </Box>
                         </Box>
                       </Paper>
                     ))}
@@ -698,6 +734,19 @@ export default function ManageModules() {
           </Box>
         </Alert>
       </Snackbar>
+
+      {/* Grading Criteria Dialog */}
+      {selectedAssignmentForGrading && (
+        <GradingCriteriaDialog
+          open={gradingDialogOpen}
+          onClose={() => {
+            setGradingDialogOpen(false);
+            setSelectedAssignmentForGrading(null);
+          }}
+          assignmentId={selectedAssignmentForGrading.id}
+          assignmentTitle={selectedAssignmentForGrading.title}
+        />
+      )}
     </Box>
   );
 }

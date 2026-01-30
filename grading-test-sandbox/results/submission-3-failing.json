@@ -1,0 +1,180 @@
+{
+  "success": true,
+  "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-3-failing\\index.js",
+  "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
+  "executionTime": 44,
+  "analysisResults": {
+    "success": true,
+    "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-3-failing\\index.js",
+    "metrics": {
+      "hasForLoop": true,
+      "hasWhileLoop": true,
+      "hasDoWhileLoop": false,
+      "hasForOfLoop": false,
+      "hasForInLoop": false,
+      "hasForEach": false,
+      "hasIfStatement": true,
+      "hasSwitchCase": false,
+      "hasTernary": false,
+      "hasFunctionDeclaration": true,
+      "hasArrowFunction": false,
+      "hasAsyncFunction": false,
+      "hasClass": false,
+      "hasConstructor": false,
+      "hasInheritance": false,
+      "usesArrayMethods": [],
+      "complexity": 5,
+      "numFunctions": 3,
+      "numClasses": 0,
+      "numLoops": 3,
+      "numConditionals": 1,
+      "loc": 1,
+      "usesDestructuring": false,
+      "usesSpreadOperator": false,
+      "usesTemplateLiterals": true,
+      "usesPromises": false,
+      "usesAsyncAwait": false
+    }
+  },
+  "testResults": {
+    "success": true,
+    "totalTests": 1,
+    "passedTests": 0,
+    "failedTests": 1,
+    "passPercentage": 0,
+    "results": [
+      {
+        "testName": "Program runs without errors",
+        "passed": false,
+        "expectedOutput": "Sum: 55\nEvens: 3\n1 2 3 4 5",
+        "actualOutput": "Sum: 55\nEvens: 3\n1-2-3-4-5",
+        "input": "",
+        "exitCode": 0,
+        "executionTime": 42,
+        "stderr": "",
+        "error": null
+      }
+    ]
+  },
+  "rubricResults": [
+    {
+      "rubricName": "Basic Functionality",
+      "type": "OUTPUT_MATCH",
+      "score": 0,
+      "maxScore": 60,
+      "percentage": 0,
+      "passed": false,
+      "feedback": "Passed 0/1 test cases",
+      "details": {
+        "totalTests": 1,
+        "passedTests": 0,
+        "failedTests": 1,
+        "testResults": [
+          {
+            "testName": "Program runs without errors",
+            "passed": false,
+            "expectedOutput": "Sum: 55\nEvens: 3\n1 2 3 4 5",
+            "actualOutput": "Sum: 55\nEvens: 3\n1-2-3-4-5",
+            "input": "",
+            "exitCode": 0,
+            "executionTime": 42,
+            "stderr": "",
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "rubricName": "Loop Usage",
+      "type": "CODE_ANALYSIS",
+      "score": 40,
+      "maxScore": 40,
+      "percentage": 100,
+      "passed": true,
+      "feedback": "Met 2/2 code requirements",
+      "details": {
+        "totalRequirements": 2,
+        "satisfiedRequirements": 2,
+        "evaluations": [
+          {
+            "requirement": "Must use at least one for loop",
+            "satisfied": true,
+            "points": 20,
+            "feedback": "✓ Uses for loop (found 3 loop(s))"
+          },
+          {
+            "requirement": "Must use at least one while loop",
+            "satisfied": true,
+            "points": 20,
+            "feedback": "✓ Uses while loop"
+          }
+        ],
+        "metrics": {
+          "hasForLoop": true,
+          "hasWhileLoop": true,
+          "hasDoWhileLoop": false,
+          "hasForOfLoop": false,
+          "hasForInLoop": false,
+          "hasForEach": false,
+          "hasIfStatement": true,
+          "hasSwitchCase": false,
+          "hasTernary": false,
+          "hasFunctionDeclaration": true,
+          "hasArrowFunction": false,
+          "hasAsyncFunction": false,
+          "hasClass": false,
+          "hasConstructor": false,
+          "hasInheritance": false,
+          "usesArrayMethods": [],
+          "complexity": 5,
+          "numFunctions": 3,
+          "numClasses": 0,
+          "numLoops": 3,
+          "numConditionals": 1,
+          "loc": 1,
+          "usesDestructuring": false,
+          "usesSpreadOperator": false,
+          "usesTemplateLiterals": true,
+          "usesPromises": false,
+          "usesAsyncAwait": false
+        }
+      }
+    }
+  ],
+  "finalScore": 40,
+  "totalPoints": 100,
+  "finalPercentage": 40,
+  "letterGrade": "F",
+  "breakdown": [
+    {
+      "rubricName": "Basic Functionality",
+      "type": "OUTPUT_MATCH",
+      "score": 0,
+      "maxScore": 60,
+      "percentage": 0,
+      "weight": 60,
+      "weightedContribution": 0,
+      "passed": false,
+      "feedback": "Passed 0/1 test cases"
+    },
+    {
+      "rubricName": "Loop Usage",
+      "type": "CODE_ANALYSIS",
+      "score": 40,
+      "maxScore": 40,
+      "percentage": 100,
+      "weight": 40,
+      "weightedContribution": 40,
+      "passed": true,
+      "feedback": "Met 2/2 code requirements"
+    }
+  ],
+  "summary": {
+    "totalRubrics": 2,
+    "passedRubrics": 1,
+    "totalWeight": 100,
+    "totalWeightedScore": 40,
+    "earnedPoints": 40,
+    "possiblePoints": 100
+  }
+}

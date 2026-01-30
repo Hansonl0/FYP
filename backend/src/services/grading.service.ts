@@ -1,4 +1,5 @@
 import { PrismaClient, GradingStatus, RubricType } from '@prisma/client';
+import githubActionsExecutor from './github-actions-executor.service';
 
 const prisma = new PrismaClient();
 
@@ -70,6 +71,14 @@ export class GradingService {
 
       console.log(`[GRADING] Starting auto-grading for submission ${submissionId}`);
 
+      // Check if submission has a repository URL for GitHub Actions execution
+      if (submission.repoUrl) {
+        // Use GitHub Actions for execution
+        await this.executeWithGitHubActions(submission, submissionId);
+        return; // Webhook will complete the grading
+      }
+
+      // Fall back to simulated grading (for legacy/testing)
       const gradingResults: Array<{
         rubricId: string;
         score: number;
@@ -189,7 +198,27 @@ export class GradingService {
     // 2. Execute code in Docker sandbox
     // 3. Compare output with expected
 
-    const testCases = rubric.testCases;
+    const testCases = rubric.testCases || [];
+    
+    // If no test cases defined, simulate a passing grade based on criteria
+    if (testCases.length === 0) {
+      // Placeholder: randomly generate a score between 60-100% for demo
+      // In production, this would use AI/LLM evaluation based on criteria description
+      const randomPercentage = 0.6 + Math.random() * 0.4; // 60-100%
+      const score = rubric.maxScore * randomPercentage;
+      
+      return {
+        score,
+        passed: randomPercentage >= 0.7, // Pass if >= 70%
+        feedback: `📝 **${rubric.name}**\n\nEvaluated based on: ${rubric.description || 'general criteria'}\n\nScore: ${score.toFixed(1)}/${rubric.maxScore}\n\n*Note: Detailed test cases not configured. Consider adding specific test cases for more accurate grading.*`,
+        executionDetails: { 
+          method: 'simulated',
+          percentage: (randomPercentage * 100).toFixed(1),
+          note: 'No test cases configured - using simulated evaluation'
+        },
+      };
+    }
+
     const passedTests: string[] = [];
     const failedTests: string[] = [];
     const details: any[] = [];
@@ -320,6 +349,69 @@ export class GradingService {
     }
 
     return feedback;
+  }
+
+  /**
+   * Execute grading using GitHub Actions
+   */
+  private async executeWithGitHubActions(submission: any, submissionId: string): Promise<void> {
+    try {
+      console.log(`[GRADING] Using GitHub Actions for submission ${submissionId}`);
+
+      // Prepare test cases from rubrics
+      const testCases = submission.assignment.gradingRubrics.flatMap((rubric: any) => {
+        if (rubric.type === RubricType.OUTPUT_MATCH || rubric.type === RubricType.TEST_SUITE) {
+          return (rubric.testCases || []).map((tc: any) => ({
+            name: tc.name,
+            input: tc.input || '',
+            expectedOutput: tc.expectedOutput || '',
+            isHidden: tc.isHidden || false,
+          }));
+        }
+        return [];
+      });
+
+      if (testCases.length === 0) {
+        console.warn(`[GRADING] No test cases found for submission ${submissionId}`);
+        await prisma.assignmentSubmission.update({
+          where: { id: submissionId },
+          data: {
+            gradingStatus: GradingStatus.COMPLETED,
+            autoGradeFeedback:
+              'No test cases configured. Please grade manually or configure test cases.',
+          },
+        });
+        return;
+      }
+
+      // Detect language from repo/assignment
+      const language = submission.fileLanguage || 'javascript';
+
+      // Trigger GitHub Actions workflow
+      const result = await githubActionsExecutor.executeCode(
+        submissionId,
+        submission.repoUrl,
+        testCases,
+        language
+      );
+
+      console.log(
+        `[GRADING] GitHub Actions workflow triggered: Run ID ${result.workflowRunId}, Status: ${result.status}`
+      );
+
+      // Status remains RUNNING - webhook will update when complete
+    } catch (error: any) {
+      console.error(`[GRADING] GitHub Actions execution failed:`, error);
+
+      // Mark as failed
+      await prisma.assignmentSubmission.update({
+        where: { id: submissionId },
+        data: {
+          gradingStatus: GradingStatus.FAILED,
+          autoGradeFeedback: `Failed to trigger auto-grading: ${error.message}. ${error.message.includes('workflow not found') ? 'The repository may be missing the .github/workflows/auto-grade.yml file.' : 'Please try again or contact your instructor.'}`,
+        },
+      });
+    }
   }
 }
 

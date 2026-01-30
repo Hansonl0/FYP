@@ -1,0 +1,60 @@
+{
+  "common": {
+    "save": "儲存",
+    "cancel": "取消",
+    "reset": "重設",
+    "back": "返回",
+    "loading": "載入中...",
+    "error": "錯誤",
+    "success": "成功"
+  },
+  "settings": {
+    "title": "設定",
+    "subtitle": "管理您的偏好和帳戶設定",
+    "saved": "設定已成功儲存",
+    "resetConfirm": "您確定要將所有設定重設為預設值嗎？",
+    "appearance": {
+      "title": "外觀",
+      "uiScale": "介面大小",
+      "uiScaleDescription": "調整介面元素和文字大小以改善可見性",
+      "small": "小 (87.5%)",
+      "medium": "中 (100%) - 預設",
+      "large": "大 (125%)",
+      "extraLarge": "特大 (150%)",
+      "preview": "預覽：快速的棕色狐狸跳過懶狗"
+    },
+    "language": {
+      "title": "語言",
+      "languageSelection": "顯示語言",
+      "languageDescription": "選擇您偏好的介面語言",
+      "en": "English",
+      "zhTW": "繁體中文 (Traditional Chinese)"
+    },
+    "notifications": {
+      "title": "通知",
+      "emailNotifications": "電子郵件通知",
+      "courseUpdates": "課程更新",
+      "assignmentReminders": "作業提醒",
+      "gradeNotifications": "成績通知"
+    },
+    "account": {
+      "title": "帳戶",
+      "githubAccount": "GitHub 帳戶",
+      "connectedAs": "已連接為",
+      "role": "角色"
+    }
+  },
+  "nav": {
+    "dashboard": "儀表板",
+    "courses": "課程",
+    "allCourses": "所有課程",
+    "createCourse": "建立課程",
+    "assignments": "我的作業",
+    "calendar": "行事曆",
+    "moduleLibrary": "模組庫",
+    "submissions": "提交項目",
+    "adminPanel": "管理面板",
+    "settings": "設定",
+    "logout": "登出"
+  }
+}

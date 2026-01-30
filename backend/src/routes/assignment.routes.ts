@@ -287,6 +287,29 @@ router.get(
 );
 
 /**
+ * GET /api/submissions/:id - Get a single submission's details
+ * Accessible by instructors (own courses) and admins
+ */
+router.get(
+  '/assignments/submissions/:id',
+  authorize(UserRole.INSTRUCTOR, UserRole.ADMIN),
+  async (req, res, next) => {
+    try {
+      const { id: submissionId } = req.params;
+      const submission = await assignmentService.getSubmission(submissionId);
+      
+      if (!submission) {
+        return res.status(404).json({ error: 'Submission not found' });
+      }
+
+      res.json({ submission });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+/**
  * PUT /api/submissions/:id/grade - Grade a submission
  * Accessible by instructors (own courses) and admins
  */
@@ -505,5 +528,39 @@ router.post('/assignments/:id/student-codespace', async (req, res, next) => {
     next(error);
   }
 });
+
+/**
+ * GET /api/submissions/instructor/me - Get submissions for modules owned by instructor
+ * Accessible by instructors (their own modules) and admins (optionally filtered)
+ */
+router.get(
+  '/submissions/instructor/me',
+  authorize(UserRole.INSTRUCTOR, UserRole.ADMIN),
+  async (req, res, next) => {
+    try {
+      const currentUser = req.user as any;
+      const { assignmentId, instructorId } = req.query as {
+        assignmentId?: string;
+        instructorId?: string;
+      };
+
+      // For admins, allow optional instructorId query param to filter by owner.
+      // For instructors, always use their own user id.
+      const effectiveInstructorId =
+        currentUser.role === UserRole.ADMIN
+          ? instructorId || undefined
+          : currentUser.id;
+
+      const submissions = await assignmentService.getInstructorSubmissions(
+        effectiveInstructorId,
+        assignmentId
+      );
+
+      res.json({ submissions });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 export default router;

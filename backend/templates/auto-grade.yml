@@ -1,0 +1,146 @@
+name: Auto-Grade Submission
+
+on:
+  workflow_dispatch:
+    inputs:
+      submission_id:
+        description: 'Submission ID from platform'
+        required: true
+        type: string
+      test_cases:
+        description: 'JSON array of test cases'
+        required: true
+        type: string
+      language:
+        description: 'Programming language'
+        required: false
+        type: string
+        default: 'javascript'
+      webhook_url:
+        description: 'Webhook URL to send results'
+        required: true
+        type: string
+      webhook_token:
+        description: 'Webhook authentication token'
+        required: true
+        type: string
+
+jobs:
+  auto-grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Checkout student code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        if: ${{ github.event.inputs.language == 'javascript' || github.event.inputs.language == 'typescript' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Setup Python
+        if: ${{ github.event.inputs.language == 'python' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Setup Java
+        if: ${{ github.event.inputs.language == 'java' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      
+      - name: Create test configuration
+        run: |
+          echo '${{ github.event.inputs.test_cases }}' > tests.json
+          cat tests.json
+      
+      - name: Run tests
+        id: test
+        continue-on-error: true
+        run: |
+          # Start timing
+          START_TIME=$(date +%s%3N)
+          
+          # Run test-runner script (should be in repo)
+          if [ -f "test-runner.js" ]; then
+            node test-runner.js > output.txt 2> error.txt
+            TEST_EXIT_CODE=$?
+          elif [ -f "test-runner.py" ]; then
+            python test-runner.py > output.txt 2> error.txt
+            TEST_EXIT_CODE=$?
+          else
+            echo "Error: test-runner script not found!" > error.txt
+            TEST_EXIT_CODE=1
+          fi
+          
+          # Calculate execution time
+          END_TIME=$(date +%s%3N)
+          EXECUTION_TIME=$((END_TIME - START_TIME))
+          
+          # Save outputs to GitHub Actions outputs
+          {
+            echo "stdout<<EOF"
+            cat output.txt || echo "No stdout"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          
+          {
+            echo "stderr<<EOF"
+            cat error.txt || echo "No stderr"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          
+          echo "exit_code=$TEST_EXIT_CODE" >> "$GITHUB_OUTPUT"
+          echo "execution_time=$EXECUTION_TIME" >> "$GITHUB_OUTPUT"
+          
+          # Load test results if available
+          if [ -f "results.json" ]; then
+            {
+              echo "test_results<<EOF"
+              cat results.json
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "test_results=[]" >> "$GITHUB_OUTPUT"
+          fi
+      
+      - name: Report results to platform
+        if: always()
+        run: |
+          # Prepare JSON payload
+          cat > payload.json << 'EOF'
+          {
+            "submission_id": "${{ github.event.inputs.submission_id }}",
+            "stdout": ${{ toJson(steps.test.outputs.stdout) }},
+            "stderr": ${{ toJson(steps.test.outputs.stderr) }},
+            "exit_code": ${{ steps.test.outputs.exit_code }},
+            "execution_time": ${{ steps.test.outputs.execution_time }},
+            "workflow_run_id": ${{ github.run_id }},
+            "test_results": ${{ steps.test.outputs.test_results }}
+          }
+          EOF
+          
+          # Send results via webhook
+          curl -X POST "${{ github.event.inputs.webhook_url }}" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ github.event.inputs.webhook_token }}" \
+            -d @payload.json \
+            --fail-with-body \
+            --show-error \
+            --max-time 30 || echo "Failed to send webhook"
+      
+      - name: Upload artifacts (for debugging)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            output.txt
+            error.txt
+            results.json
+            tests.json
+          retention-days: 7

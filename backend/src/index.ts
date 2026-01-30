@@ -11,6 +11,7 @@ import enrollmentRoutes from './routes/enrollment.routes';
 import moduleRoutes from './routes/module.routes';
 import moduleTemplateRoutes from './routes/moduleTemplate.routes';
 import gradingRoutes from './routes/grading.routes';
+import webhookRoutes from './routes/webhooks.routes';
 import { errorHandler } from './middleware/errorHandler';
 import './config/passport';
 
@@ -38,6 +39,7 @@ app.use('/api', enrollmentRoutes); // Enrollment and student routes
 app.use('/api', moduleRoutes); // Module routes
 app.use('/api/module-templates', moduleTemplateRoutes); // Module template routes
 app.use('/api', gradingRoutes); // Auto-grading routes
+app.use('/api/webhooks', webhookRoutes); // Webhook routes for GitHub Actions
 
 // Health check
 app.get('/api/health', (req, res) => {

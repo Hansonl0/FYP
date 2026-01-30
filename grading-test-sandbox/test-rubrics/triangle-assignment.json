@@ -1,0 +1,43 @@
+{
+  "assignmentName": "Right-Angled Triangle Pattern",
+  "description": "Print a right-angled triangle using asterisks (*) with nested for loops",
+  "totalPoints": 100,
+  "rubrics": [
+    {
+      "id": "rubric-1",
+      "type": "OUTPUT_MATCH",
+      "name": "Triangle Output",
+      "description": "Tests if program produces correct triangle pattern",
+      "weight": 60,
+      "maxScore": 60,
+      "testCases": [
+        {
+          "name": "5-row triangle",
+          "expectedOutput": "*\n**\n***\n****\n*****",
+          "points": 60
+        }
+      ]
+    },
+    {
+      "id": "rubric-2",
+      "type": "CODE_ANALYSIS",
+      "name": "Loop Requirements",
+      "description": "Must use nested for loops",
+      "weight": 40,
+      "maxScore": 40,
+      "requirements": [
+        {
+          "type": "MUST_USE_FOR_LOOP",
+          "description": "Must use for loop (nested loops expected)",
+          "points": 20
+        },
+        {
+          "type": "MIN_LOOPS",
+          "min": 2,
+          "description": "Must have at least 2 loops (outer and inner)",
+          "points": 20
+        }
+      ]
+    }
+  ]
+}

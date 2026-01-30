@@ -283,6 +283,57 @@ export class AssignmentService {
   }
 
   /**
+   * Get submissions for modules owned by a specific instructor.
+   * Optionally filter by a single assignmentId.
+   */
+  async getInstructorSubmissions(instructorId?: string, assignmentId?: string) {
+    return await prisma.assignmentSubmission.findMany({
+      where: {
+        ...(assignmentId ? { assignmentId } : {}),
+        ...(instructorId
+          ? {
+              assignment: {
+                module: {
+                  course: {
+                    instructorId,
+                  },
+                },
+              },
+            }
+          : {}),
+      },
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            email: true,
+            avatarUrl: true,
+          },
+        },
+        assignment: {
+          select: {
+            id: true,
+            title: true,
+            module: {
+              select: {
+                title: true,
+                course: {
+                  select: {
+                    title: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { submittedAt: 'desc' },
+    });
+  }
+
+  /**
    * Get a single submission
    */
   async getSubmission(submissionId: string) {

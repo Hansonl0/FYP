@@ -19,6 +19,7 @@ import {
   PersonAdd as PersonAddIcon,
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
+import { useViewMode } from '../context/ViewModeContext';
 import api from '../services/api';
 
 interface Course {
@@ -39,6 +40,7 @@ export default function CourseDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const { viewMode, canSwitchViews } = useViewMode();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,12 +48,19 @@ export default function CourseDetail() {
   const [success, setSuccess] = useState('');
   const [enrolledCount, setEnrolledCount] = useState(0);
   const [modulesCount, setModulesCount] = useState(0);
+  const [modules, setModules] = useState<any[]>([]);
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
 
   const isInstructorOrAdmin = user?.role === 'INSTRUCTOR' || user?.role === 'ADMIN';
   const isAdmin = user?.role === 'ADMIN';
   const isOwner = course?.instructor.id === user?.id || user?.role === 'ADMIN';
+
+  // Treat course detail as an instructor/admin-only view. If a student (or an
+  // instructor viewing as student) navigates here, show an informational message.
+  const isInstructorView = canSwitchViews
+    ? viewMode === 'instructor' || viewMode === 'admin'
+    : isInstructorOrAdmin;
 
   useEffect(() => {
     fetchCourseDetails();
@@ -88,7 +97,9 @@ export default function CourseDetail() {
   const fetchModulesCount = async () => {
     try {
       const response = await api.get(`/courses/${id}/modules`);
-      setModulesCount(response.data.modules.length);
+      const fetchedModules = response.data.modules || [];
+      setModulesCount(fetchedModules.length);
+      setModules(fetchedModules);
     } catch (error) {
       console.error('Error fetching modules:', error);
     }
@@ -130,6 +141,14 @@ export default function CourseDetail() {
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
         <CircularProgress />
       </Box>
+    );
+  }
+
+  if (!isInstructorView) {
+    return (
+      <Alert severity="info">
+        Course details are only available to instructors and admins. As a student, you can access your work via the dashboard and "My Assignments".
+      </Alert>
     );
   }
 
@@ -305,9 +324,46 @@ export default function CourseDetail() {
             )}
           </Box>
         ) : (
-          <Typography variant="body2" color="text.secondary">
-            {modulesCount} module{modulesCount !== 1 ? 's' : ''} available
-          </Typography>
+          <Box>
+            <Grid container spacing={2}>
+              {modules.map((module: any) => (
+                <Grid item xs={12} sm={6} md={4} key={module.id}>
+                  <Paper 
+                    sx={{ 
+                      p: 2, 
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      '&:hover': {
+                        transform: 'translateY(-4px)',
+                        boxShadow: 3,
+                      }
+                    }}
+                    onClick={() => navigate(`/modules/${module.id}`)}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                      <Chip label={`Module ${module.order}`} size="small" color="primary" />
+                      <Typography variant="h6" sx={{ flex: 1 }}>
+                        {module.title}
+                      </Typography>
+                    </Box>
+                    {module.description && (
+                      <Typography variant="body2" color="text.secondary" noWrap>
+                        {module.description}
+                      </Typography>
+                    )}
+                    <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
+                      <Chip 
+                        icon={<AssignmentIcon />} 
+                        label={`${module._count?.assignments || 0} assignments`}
+                        size="small"
+                        variant="outlined"
+                      />
+                    </Box>
+                  </Paper>
+                </Grid>
+              ))}
+            </Grid>
+          </Box>
         )}
       </Paper>
     </Box>

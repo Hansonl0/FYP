@@ -1,0 +1,60 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "reset": "Reset",
+    "back": "Back",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Manage your preferences and account settings",
+    "saved": "Settings saved successfully",
+    "resetConfirm": "Are you sure you want to reset all settings to default?",
+    "appearance": {
+      "title": "Appearance",
+      "uiScale": "UI Scale",
+      "uiScaleDescription": "Adjust the size of interface elements and text for better visibility",
+      "small": "Small (87.5%)",
+      "medium": "Medium (100%) - Default",
+      "large": "Large (125%)",
+      "extraLarge": "Extra Large (150%)",
+      "preview": "Preview: The quick brown fox jumps over the lazy dog"
+    },
+    "language": {
+      "title": "Language",
+      "languageSelection": "Display Language",
+      "languageDescription": "Choose your preferred language for the interface",
+      "en": "English",
+      "zhTW": "繁體中文 (Traditional Chinese)"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "emailNotifications": "Email Notifications",
+      "courseUpdates": "Course Updates",
+      "assignmentReminders": "Assignment Reminders",
+      "gradeNotifications": "Grade Notifications"
+    },
+    "account": {
+      "title": "Account",
+      "githubAccount": "GitHub Account",
+      "connectedAs": "Connected as",
+      "role": "Role"
+    }
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "courses": "Courses",
+    "allCourses": "All Courses",
+    "createCourse": "Create Course",
+    "assignments": "My Assignments",
+    "calendar": "Calendar",
+    "moduleLibrary": "Module Library",
+    "submissions": "Submissions",
+    "adminPanel": "Admin Panel",
+    "settings": "Settings",
+    "logout": "Logout"
+  }
+}

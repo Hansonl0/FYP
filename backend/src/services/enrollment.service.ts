@@ -29,7 +29,22 @@ export class EnrollmentService {
           continue;
         }
 
-        // Check if student is already enrolled
+        // Enforce business rule: a student may be enrolled in at most ONE course.
+        // If they are already enrolled in a different course, skip with an error.
+        const anyEnrollment = await prisma.courseEnrollment.findFirst({
+          where: { studentId },
+          select: { id: true, courseId: true },
+        });
+
+        if (anyEnrollment && anyEnrollment.courseId !== courseId) {
+          results.errors.push({
+            studentId,
+            error: 'Student is already enrolled in another course',
+          });
+          continue;
+        }
+
+        // Check if student is already enrolled in this course
         const existingEnrollment = await prisma.courseEnrollment.findUnique({
           where: {
             courseId_studentId: {

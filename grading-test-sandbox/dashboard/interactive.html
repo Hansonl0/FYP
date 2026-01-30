@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Grading Sandbox</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            background: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .content-panel {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .content-panel.active {
+            display: block;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .card.selected {
+            border-color: #667eea;
+            background: #e3f2fd;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .badge-success { background: #10b981; color: white; }
+        .badge-warning { background: #f59e0b; color: white; }
+        .badge-danger { background: #ef4444; color: white; }
+        .badge-info { background: #3b82f6; color: white; }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 150px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .button-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .button-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .button-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .button-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .button-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .test-session {
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .test-status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .status-running {
+            background: #fef3c7;
+            color: #92400e;
+            border-left: 5px solid #f59e0b;
+        }
+
+        .status-complete {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 5px solid #10b981;
+        }
+
+        .status-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 5px solid #ef4444;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .grade-display {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .grade-display .grade {
+            font-size: 4em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .grade-display .score {
+            font-size: 1.5em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            transition: width 0.5s ease;
+        }
+
+        .rubric-result {
+            padding: 15px;
+            border-left: 5px solid #667eea;
+            background: white;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .rubric-result.passed {
+            border-left-color: #10b981;
+        }
+
+        .rubric-result.failed {
+            border-left-color: #ef4444;
+        }
+
+        .code-preview {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            width: 90%;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+            border-left: 5px solid #3b82f6;
+        }
+
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border-left: 5px solid #f59e0b;
+        }
+
+        .test-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .test-history {
+            list-style: none;
+        }
+
+        .test-history-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .test-history-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 Interactive Grading Sandbox</h1>
+            <p>Create, test, and analyze submissions in isolated sessions</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('create')">📝 Create Test</button>
+            <button class="tab" onclick="switchTab('active')">⚡ Active Session</button>
+            <button class="tab" onclick="switchTab('history')">📚 Test History</button>
+        </div>
+
+        <!-- CREATE TEST PANEL -->
+        <div id="create-panel" class="content-panel active">
+            <h2 style="margin-bottom: 20px;">Create New Test Session</h2>
+
+            <div class="alert alert-info">
+                <strong>ℹ️ Isolated Testing:</strong> Each test session is independent. Create your submission code, rubric, and run tests without affecting other sessions.
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Test Name</label>
+                <input type="text" id="test-name" class="form-input" placeholder="e.g., Triangle Assignment Test 1">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Programming Language</label>
+                <select id="language" class="form-select">
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python</option>
+                    <option value="java">Java</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Submission Code</label>
+                <textarea id="submission-code" class="form-textarea" placeholder="// Enter your code here..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Assignment Name</label>
+                <input type="text" id="assignment-name" class="form-input" placeholder="e.g., Triangle Pattern Assignment">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Expected Output (for OUTPUT_MATCH test)</label>
+                <textarea id="expected-output" class="form-textarea" style="min-height: 100px;" placeholder="Enter expected program output..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Code Requirements (optional)</label>
+                <div id="requirements-list"></div>
+                <button class="button button-secondary" onclick="addRequirement()">+ Add Requirement</button>
+            </div>
+
+            <div class="button-group">
+                <button class="button button-primary" onclick="createAndRunTest()">
+                    🚀 Create & Run Test
+                </button>
+                <button class="button button-secondary" onclick="loadTemplate()">
+                    📋 Load Template
+                </button>
+                <button class="button button-secondary" onclick="clearForm()">
+                    🗑️ Clear Form
+                </button>
+            </div>
+        </div>
+
+        <!-- ACTIVE SESSION PANEL -->
+        <div id="active-panel" class="content-panel">
+            <div id="no-session" class="empty-state">
+                <div class="empty-state-icon">🔬</div>
+                <h2>No Active Test Session</h2>
+                <p>Create a new test to see results here</p>
+            </div>
+
+            <div id="session-content" style="display: none;">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+        </div>
+
+        <!-- HISTORY PANEL -->
+        <div id="history-panel" class="content-panel">
+            <h2 style="margin-bottom: 20px;">Test History</h2>
+            <div id="history-list"></div>
+        </div>
+    </div>
+
+    <!-- Templates Modal -->
+    <div id="templates-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px;">Load Template</h2>
+            <div id="templates-list"></div>
+            <div class="button-group">
+                <button class="button button-secondary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSession = null;
+        let testHistory = JSON.parse(localStorage.getItem('testHistory') || '[]');
+        let requirementCount = 0;
+
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`${tab}-panel`).classList.add('active');
+            
+            if (tab === 'history') {
+                loadHistory();
+            }
+        }
+
+        // Add requirement field
+        function addRequirement() {
+            requirementCount++;
+            const container = document.getElementById('requirements-list');
+            const reqDiv = document.createElement('div');
+            reqDiv.className = 'form-group';
+            reqDiv.innerHTML = `
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <select class="form-select requirement-type" style="flex: 1;">
+                        <option value="MUST_USE_FOR_LOOP">Must use FOR loop</option>
+                        <option value="MUST_USE_WHILE_LOOP">Must use WHILE loop</option>
+                        <option value="MUST_USE_IF_STATEMENT">Must use IF statement</option>
+                        <option value="MUST_USE_FUNCTION">Must use functions</option>
+                        <option value="MUST_USE_CLASS">Must use classes</option>
+                        <option value="MIN_LOOPS">Minimum number of loops</option>
+                        <option value="MIN_FUNCTIONS">Minimum number of functions</option>
+                    </select>
+                    <input type="number" class="form-input requirement-value" placeholder="Value (if needed)" style="width: 150px;">
+                    <input type="number" class="form-input requirement-points" placeholder="Points" value="20" style="width: 100px;">
+                    <button class="button button-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
+                </div>
+            `;
+            container.appendChild(reqDiv);
+        }
+
+        // Create and run test
+        async function createAndRunTest() {
+            const testName = document.getElementById('test-name').value.trim();
+            const language = document.getElementById('language').value;
+            const code = document.getElementById('submission-code').value.trim();
+            const assignmentName = document.getElementById('assignment-name').value.trim();
+            const expectedOutput = document.getElementById('expected-output').value;
+
+            if (!testName || !code || !assignmentName) {
+                alert('Please fill in Test Name, Submission Code, and Assignment Name');
+                return;
+            }
+
+            // Collect requirements
+            const requirements = [];
+            document.querySelectorAll('.requirement-type').forEach((select, index) => {
+                const valueInput = document.querySelectorAll('.requirement-value')[index];
+                const pointsInput = document.querySelectorAll('.requirement-points')[index];
+                
+                const req = {
+                    type: select.value,
+                    points: parseInt(pointsInput.value) || 20
+                };
+                
+                if (select.value.includes('MIN_')) {
+                    req.min = parseInt(valueInput.value) || 1;
+                    req.description = `Must have at least ${req.min} ${select.value.includes('LOOPS') ? 'loops' : 'functions'}`;
+                } else {
+                    req.description = select.options[select.selectedIndex].text;
+                }
+                
+                requirements.push(req);
+            });
+
+            // Create test session
+            currentSession = {
+                id: Date.now(),
+                name: testName,
+                language,
+                code,
+                assignmentName,
+                expectedOutput,
+                requirements,
+                timestamp: new Date().toISOString(),
+                status: 'running'
+            };
+
+            // Switch to active tab
+            switchTab('active');
+            document.querySelectorAll('.tab')[1].classList.add('active');
+            
+            displayRunningTest();
+            
+            // Simulate test execution
+            await runTest();
+        }
+
+        function displayRunningTest() {
+            document.getElementById('no-session').style.display = 'none';
+            document.getElementById('session-content').style.display = 'block';
+            
+            const content = document.getElementById('session-content');
+            content.innerHTML = `
+                <div class="test-session">
+                    <h2>${currentSession.name}</h2>
+                    <div class="test-status status-running">
+                        ⏳ Running tests...
+                    </div>
+                    <div class="spinner"></div>
+                    <p style="text-align: center; color: #666;">Analyzing code and executing tests...</p>
+                </div>
+            `;
+        }
+
+        async function runTest() {
+            // Simulate test execution (in real implementation, this would call backend)
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // Mock results
+            const hasForLoop = currentSession.code.toLowerCase().includes('for');
+            const hasWhileLoop = currentSession.code.toLowerCase().includes('while');
+            const hasFunction = currentSession.code.includes('function') || currentSession.code.includes('=>');
+            
+            // Count loops (simple approximation)
+            const loopCount = (currentSession.code.match(/for\s*\(/gi) || []).length + 
+                            (currentSession.code.match(/while\s*\(/gi) || []).length;
+            
+            const functionCount = (currentSession.code.match(/function\s+\w+/g) || []).length +
+                                (currentSession.code.match(/const\s+\w+\s*=/g) || []).length;
+            
+            // Process requirements
+            const reqResults = currentSession.requirements.map(req => {
+                let satisfied = false;
+                
+                switch(req.type) {
+                    case 'MUST_USE_FOR_LOOP':
+                        satisfied = hasForLoop;
+                        break;
+                    case 'MUST_USE_WHILE_LOOP':
+                        satisfied = hasWhileLoop;
+                        break;
+                    case 'MUST_USE_FUNCTION':
+                        satisfied = hasFunction;
+                        break;
+                    case 'MIN_LOOPS':
+                        satisfied = loopCount >= (req.min || 1);
+                        break;
+                    case 'MIN_FUNCTIONS':
+                        satisfied = functionCount >= (req.min || 1);
+                        break;
+                    default:
+                        satisfied = true;
+                }
+                
+                return {
+                    ...req,
+                    satisfied,
+                    feedback: satisfied ? `✓ ${req.description}` : `✗ ${req.description}`
+                };
+            });
+            
+            const passedReqs = reqResults.filter(r => r.satisfied).length;
+            const totalReqs = reqResults.length;
+            const codeScore = totalReqs > 0 ? Math.round((passedReqs / totalReqs) * 40) : 0;
+            
+            // Mock output match (simulate execution)
+            const outputMatch = Math.random() > 0.3; // 70% chance of passing
+            const outputScore = outputMatch ? 60 : 0;
+            
+            const finalScore = outputScore + codeScore;
+            const finalPercentage = finalScore;
+            const letterGrade = getLetterGrade(finalPercentage);
+            
+            currentSession.results = {
+                outputMatch,
+                outputScore,
+                codeScore,
+                finalScore,
+                finalPercentage,
+                letterGrade,
+                requirementResults: reqResults,
+                executionTime: Math.floor(Math.random() * 200) + 50
+            };
+            
+            currentSession.status = 'complete';
+            
+            // Save to history
+            testHistory.unshift(currentSession);
+            localStorage.setItem('testHistory', JSON.stringify(testHistory));
+            
+            displayResults();
+        }
+
+        function displayResults() {
+            const content = document.getElementById('session-content');
+            const results = currentSession.results;
+            
+            let html = `
+                <div class="test-session">
+                    <h2>${currentSession.name}</h2>
+                    <div class="test-status status-complete">
+                        ✅ Test Complete
+                    </div>
+                    
+                    <div class="grade-display">
+                        <div class="grade">${results.letterGrade}</div>
+                        <div class="score">${results.finalScore}/100 (${results.finalPercentage}%)</div>
+                    </div>
+                    
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${results.finalPercentage}%">
+                            ${results.finalPercentage}%
+                        </div>
+                    </div>
+                    
+                    <h3 style="margin-top: 30px; margin-bottom: 15px;">📊 Rubric Breakdown</h3>
+                    
+                    <div class="rubric-result ${results.outputMatch ? 'passed' : 'failed'}">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong>${results.outputMatch ? '✅' : '❌'} Output Match (60%)</strong>
+                                <div style="color: #666; font-size: 0.9em; margin-top: 5px;">
+                                    ${results.outputMatch ? 'Program produces correct output' : 'Output does not match expected'}
+                                </div>
+                            </div>
+                            <div style="font-size: 1.5em; font-weight: bold;">
+                                ${results.outputScore}/60
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="rubric-result ${results.codeScore === 40 ? 'passed' : 'failed'}">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong>${results.codeScore === 40 ? '✅' : '❌'} Code Requirements (40%)</strong>
+                                <div style="color: #666; font-size: 0.9em; margin-top: 5px;">
+                                    Met ${results.requirementResults.filter(r => r.satisfied).length}/${results.requirementResults.length} requirements
+                                </div>
+                            </div>
+                            <div style="font-size: 1.5em; font-weight: bold;">
+                                ${results.codeScore}/40
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px;">
+            `;
+            
+            results.requirementResults.forEach(req => {
+                html += `
+                    <div style="padding: 10px; background: white; border-radius: 5px; margin-bottom: 8px;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>${req.feedback}</span>
+                            <span style="font-weight: bold;">${req.points} pts</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                        </div>
+                    </div>
+                    
+                    <h3 style="margin-top: 30px; margin-bottom: 15px;">💻 Submission Code</h3>
+                    <div class="code-preview">${escapeHtml(currentSession.code)}</div>
+                    
+                    <div style="margin-top: 20px; color: #666; font-size: 0.9em;">
+                        ⏱️ Execution time: ${results.executionTime}ms | 
+                        📅 ${new Date(currentSession.timestamp).toLocaleString()}
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="button button-primary" onclick="createNewTest()">
+                            🆕 New Test
+                        </button>
+                        <button class="button button-secondary" onclick="exportResults()">
+                            💾 Export Results
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            content.innerHTML = html;
+        }
+
+        function getLetterGrade(percentage) {
+            if (percentage >= 97) return 'A+';
+            if (percentage >= 93) return 'A';
+            if (percentage >= 90) return 'A-';
+            if (percentage >= 87) return 'B+';
+            if (percentage >= 83) return 'B';
+            if (percentage >= 80) return 'B-';
+            if (percentage >= 77) return 'C+';
+            if (percentage >= 73) return 'C';
+            if (percentage >= 70) return 'C-';
+            if (percentage >= 60) return 'D';
+            return 'F';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function createNewTest() {
+            switchTab('create');
+            document.querySelectorAll('.tab')[0].classList.add('active');
+        }
+
+        function exportResults() {
+            const dataStr = JSON.stringify(currentSession, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `test-${currentSession.id}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function clearForm() {
+            document.getElementById('test-name').value = '';
+            document.getElementById('submission-code').value = '';
+            document.getElementById('assignment-name').value = '';
+            document.getElementById('expected-output').value = '';
+            document.getElementById('requirements-list').innerHTML = '';
+        }
+
+        function loadHistory() {
+            const historyList = document.getElementById('history-list');
+            
+            if (testHistory.length === 0) {
+                historyList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📚</div>
+                        <h2>No Test History</h2>
+                        <p>Your completed tests will appear here</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            historyList.innerHTML = '<ul class="test-history">' + testHistory.map(test => `
+                <li class="test-history-item" onclick="loadTestFromHistory(${test.id})">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong>${test.name}</strong>
+                            <div style="color: #666; font-size: 0.9em; margin-top: 5px;">
+                                ${new Date(test.timestamp).toLocaleString()} | ${test.language}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="badge ${getGradeBadgeClass(test.results.letterGrade)}">
+                                ${test.results.letterGrade} - ${test.results.finalScore}%
+                            </span>
+                        </div>
+                    </div>
+                </li>
+            `).join('') + '</ul>';
+        }
+
+        function loadTestFromHistory(id) {
+            currentSession = testHistory.find(t => t.id === id);
+            if (currentSession) {
+                switchTab('active');
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                displayResults();
+            }
+        }
+
+        function getGradeBadgeClass(grade) {
+            if (grade.startsWith('A')) return 'badge-success';
+            if (grade.startsWith('B')) return 'badge-info';
+            if (grade.startsWith('C') || grade.startsWith('D')) return 'badge-warning';
+            return 'badge-danger';
+        }
+
+        // Load templates
+        function loadTemplate() {
+            const modal = document.getElementById('templates-modal');
+            const list = document.getElementById('templates-list');
+            
+            const templates = [
+                {
+                    name: 'Triangle Pattern (JavaScript)',
+                    language: 'javascript',
+                    code: `for (let i = 1; i <= 5; i++) {\n  let row = '';\n  for (let j = 1; j <= i; j++) {\n    row += '*';\n  }\n  console.log(row);\n}`,
+                    assignmentName: 'Triangle Pattern',
+                    expectedOutput: '*\n**\n***\n****\n*****',
+                    requirements: [
+                        { type: 'MUST_USE_FOR_LOOP', points: 20 },
+                        { type: 'MIN_LOOPS', min: 2, points: 20 }
+                    ]
+                },
+                {
+                    name: 'Sum Function (JavaScript)',
+                    language: 'javascript',
+                    code: `function sum(n) {\n  let total = 0;\n  for (let i = 1; i <= n; i++) {\n    total += i;\n  }\n  return total;\n}\n\nconsole.log(sum(10));`,
+                    assignmentName: 'Sum Function',
+                    expectedOutput: '55',
+                    requirements: [
+                        { type: 'MUST_USE_FUNCTION', points: 25 },
+                        { type: 'MUST_USE_FOR_LOOP', points: 15 }
+                    ]
+                }
+            ];
+            
+            list.innerHTML = templates.map((t, i) => `
+                <div class="card" onclick="applyTemplate(${i})">
+                    <div class="card-header">
+                        <div class="card-title">${t.name}</div>
+                        <span class="badge badge-info">${t.language.toUpperCase()}</span>
+                    </div>
+                    <p style="color: #666;">${t.assignmentName}</p>
+                </div>
+            `).join('');
+            
+            modal.classList.add('active');
+        }
+
+        function applyTemplate(index) {
+            const templates = [
+                {
+                    name: 'Triangle Pattern Test',
+                    language: 'javascript',
+                    code: `for (let i = 1; i <= 5; i++) {\n  let row = '';\n  for (let j = 1; j <= i; j++) {\n    row += '*';\n  }\n  console.log(row);\n}`,
+                    assignmentName: 'Triangle Pattern',
+                    expectedOutput: '*\n**\n***\n****\n*****'
+                },
+                {
+                    name: 'Sum Function Test',
+                    language: 'javascript',
+                    code: `function sum(n) {\n  let total = 0;\n  for (let i = 1; i <= n; i++) {\n    total += i;\n  }\n  return total;\n}\n\nconsole.log(sum(10));`,
+                    assignmentName: 'Sum Function',
+                    expectedOutput: '55'
+                }
+            ];
+            
+            const template = templates[index];
+            document.getElementById('test-name').value = template.name;
+            document.getElementById('language').value = template.language;
+            document.getElementById('submission-code').value = template.code;
+            document.getElementById('assignment-name').value = template.assignmentName;
+            document.getElementById('expected-output').value = template.expectedOutput;
+            
+            closeModal();
+        }
+
+        function closeModal() {
+            document.getElementById('templates-modal').classList.remove('active');
+        }
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            // Add initial requirement
+            addRequirement();
+        });
+    </script>
+</body>
+</html>

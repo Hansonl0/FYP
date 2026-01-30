@@ -22,6 +22,7 @@ import {
 } from '@mui/icons-material';
 import { useAuthStore } from '../store/authStore';
 import { useViewMode } from '../context/ViewModeContext';
+import CompactCalendar from '../components/CompactCalendar';
 import api from '../services/api';
 
 interface EnrolledCourse {
@@ -39,6 +40,14 @@ interface EnrolledCourse {
     completedModules: number;
     totalModules: number;
   };
+}
+
+interface EnrolledModule {
+  id: string;
+  title: string;
+  description?: string;
+  order: number;
+  assignmentsCount?: number;
 }
 
 interface ManagedCourse {
@@ -69,6 +78,7 @@ export default function Dashboard() {
     : user?.role === 'INSTRUCTOR' || user?.role === 'ADMIN';
 
   const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourse[]>([]);
+  const [enrolledModules, setEnrolledModules] = useState<EnrolledModule[]>([]);
   const [managedCourses, setManagedCourses] = useState<ManagedCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -95,11 +105,30 @@ export default function Dashboard() {
         console.log('[Dashboard] Instructor courses:', instructorCourses);
         setManagedCourses(instructorCourses);
       } else {
-        // Fetch enrolled courses for student
+        // Fetch enrolled course and its modules for student
         console.log('[Dashboard] Fetching student courses');
         const response = await api.get('/students/me/courses');
         console.log('[Dashboard] Student courses response:', response.data);
-        setEnrolledCourses(response.data.courses || []);
+        const courses: EnrolledCourse[] = response.data.courses || [];
+
+        // Business rule: student should effectively be in a single course.
+        const primaryCourse = courses[0] ?? null;
+        setEnrolledCourses(primaryCourse ? [primaryCourse] : []);
+        setEnrolledModules([]);
+
+        if (primaryCourse) {
+          console.log('[Dashboard] Fetching modules for primary course', primaryCourse.id);
+          const modulesResponse = await api.get(`/courses/${primaryCourse.id}/modules`);
+          const modulesData = modulesResponse.data.modules || [];
+          const mappedModules: EnrolledModule[] = modulesData.map((m: any) => ({
+            id: m.id,
+            title: m.title,
+            description: m.description,
+            order: m.order,
+            assignmentsCount: m._count?.assignments,
+          }));
+          setEnrolledModules(mappedModules);
+        }
       }
       console.log('[Dashboard] Data fetched successfully');
     } catch (err: any) {
@@ -125,17 +154,145 @@ export default function Dashboard() {
     );
   }
 
-  // STUDENT DASHBOARD VIEW
+  // STUDENT DASHBOARD VIEW (module-centric)
   if (!isInstructor) {
+    const primaryCourse = enrolledCourses[0] || null;
+
     return (
-      <Box>
+      <Grid container spacing={3}>
+        {/* Left Column - Main Content */}
+        <Grid item xs={12} md={8}>
+          {/* Header */}
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="h4" gutterBottom>
+              Welcome, {user?.name}!
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              Your work in this platform is organized into modules for your assigned course.
+            </Typography>
+          </Box>
+
+          {/* Error Alert */}
+          {error && (
+            <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError('')}>
+              {error}
+            </Alert>
+          )}
+
+          {/* Quick Stats */}
+          <Grid container spacing={2} sx={{ mb: 3 }}>
+            <Grid item xs={12} sm={6}>
+              <Card>
+                <CardContent>
+                  <Typography color="textSecondary" gutterBottom>
+                    Assigned Course
+                  </Typography>
+                  <Typography variant="body1">
+                    {primaryCourse ? primaryCourse.title : 'No course assigned yet'}
+                  </Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <Card>
+                <CardContent>
+                  <Typography color="textSecondary" gutterBottom>
+                    Modules in Course
+                  </Typography>
+                  <Typography variant="h5">{enrolledModules.length}</Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+          </Grid>
+
+          {/* Enrolled Modules - Vertical Layout */}
+          <Typography variant="h6" sx={{ mb: 2 }}>
+            My Modules
+          </Typography>
+          {!primaryCourse ? (
+            <Paper sx={{ p: 4, textAlign: 'center' }}>
+              <SchoolIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                No Course Assigned Yet
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                You haven't been assigned to a course yet. Your instructor will enroll you and your modules will appear here.
+              </Typography>
+            </Paper>
+          ) : enrolledModules.length === 0 ? (
+            <Paper sx={{ p: 4, textAlign: 'center' }}>
+              <Typography variant="h6" gutterBottom>
+                No Modules Available Yet
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Your instructor hasn't added modules to this course yet. Check back later.
+              </Typography>
+            </Paper>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {enrolledModules
+                .slice()
+                .sort((a, b) => a.order - b.order)
+                .map((module) => (
+                  <Card key={module.id}>
+                    <CardContent>
+                      <Typography variant="h6" component="h2" gutterBottom>
+                        {module.title}
+                      </Typography>
+                      {module.description && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                          {module.description.length > 200
+                            ? `${module.description.substring(0, 200)}...`
+                            : module.description}
+                        </Typography>
+                      )}
+                      {typeof module.assignmentsCount === 'number' && (
+                        <Chip
+                          label={`${module.assignmentsCount} assignment${module.assignmentsCount === 1 ? '' : 's'}`}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                        />
+                      )}
+                    </CardContent>
+                    <CardActions>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        onClick={() => navigate(`/modules/${module.id}`)}
+                      >
+                        View Module
+                      </Button>
+                      <Typography variant="caption" color="text.secondary" sx={{ ml: 2 }}>
+                        View assignments, resources, and module details
+                      </Typography>
+                    </CardActions>
+                  </Card>
+                ))}
+            </Box>
+          )}
+        </Grid>
+
+        {/* Right Column - Calendar */}
+        <Grid item xs={12} md={4}>
+          <CompactCalendar />
+        </Grid>
+      </Grid>
+    );
+  }
+
+  // INSTRUCTOR DASHBOARD VIEW
+  return (
+    <Grid container spacing={3}>
+      {/* Left Column - Main Content */}
+      <Grid item xs={12} md={8}>
         {/* Header */}
         <Box sx={{ mb: 4 }}>
           <Typography variant="h4" gutterBottom>
-            Welcome, {user?.name}!
+            Instructor Dashboard
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Here are all your enrolled courses
+            Manage your courses and students
           </Typography>
         </Box>
 
@@ -147,34 +304,26 @@ export default function Dashboard() {
         )}
 
         {/* Quick Stats */}
-        {enrolledCourses.length > 0 && (
+        {managedCourses.length > 0 && (
           <Grid container spacing={2} sx={{ mb: 4 }}>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={6}>
               <Card>
                 <CardContent>
                   <Typography color="textSecondary" gutterBottom>
-                    Enrolled Courses
+                    Total Courses
                   </Typography>
-                  <Typography variant="h5">{enrolledCourses.length}</Typography>
+                  <Typography variant="h5">{managedCourses.length}</Typography>
                 </CardContent>
               </Card>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={6}>
               <Card>
                 <CardContent>
                   <Typography color="textSecondary" gutterBottom>
-                    Average Progress
+                    Total Students
                   </Typography>
                   <Typography variant="h5">
-                    {enrolledCourses.length > 0
-                      ? Math.round(
-                          enrolledCourses.reduce(
-                            (sum, course) => sum + (course.progress?.completionPercentage || 0),
-                            0
-                          ) / enrolledCourses.length
-                        )
-                      : 0}
-                    %
+                    {managedCourses.reduce((sum, course) => sum + (course._count?.students || 0), 0)}
                   </Typography>
                 </CardContent>
               </Card>
@@ -182,145 +331,10 @@ export default function Dashboard() {
           </Grid>
         )}
 
-        {/* Enrolled Courses */}
-        {enrolledCourses.length === 0 ? (
-          <Paper sx={{ p: 4, textAlign: 'center' }}>
-            <SchoolIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-            <Typography variant="h6" gutterBottom>
-              No Courses Yet
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              You haven't been enrolled in any courses yet. Contact your instructor to get started!
-            </Typography>
-          </Paper>
-        ) : (
-          <Grid container spacing={3}>
-            {enrolledCourses.map((course) => (
-              <Grid item xs={12} md={6} lg={4} key={course.id}>
-                <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                  <CardContent sx={{ flexGrow: 1 }}>
-                    {/* Course Title */}
-                    <Typography variant="h6" component="h2" gutterBottom>
-                      {course.title}
-                    </Typography>
-
-                    {/* Instructor Info */}
-                    <Chip
-                      label={`Instructor: ${course.instructor.name}`}
-                      size="small"
-                      color="primary"
-                      variant="outlined"
-                      sx={{ mb: 2 }}
-                    />
-
-                    {/* Description */}
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                      {course.description.length > 100
-                        ? `${course.description.substring(0, 100)}...`
-                        : course.description}
-                    </Typography>
-
-                    {/* Progress */}
-                    {course.progress && (
-                      <Box sx={{ mt: 2 }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                          <Typography variant="caption" color="text.secondary">
-                            Progress
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {course.progress.completionPercentage}%
-                          </Typography>
-                        </Box>
-                        <LinearProgress
-                          variant="determinate"
-                          value={course.progress.completionPercentage}
-                        />
-                        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                          {course.progress.completedModules} of {course.progress.totalModules} modules
-                        </Typography>
-                      </Box>
-                    )}
-
-                    {/* Enrollment Date */}
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
-                      Enrolled: {new Date(course.enrolledAt).toLocaleDateString()}
-                    </Typography>
-                  </CardContent>
-                  <CardActions>
-                    <Button size="small" onClick={() => navigate(`/courses/${course.id}`)}>
-                      View Course
-                    </Button>
-                  </CardActions>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )}
-      </Box>
-    );
-  }
-
-  // INSTRUCTOR DASHBOARD VIEW
-  return (
-    <Box>
-      {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" gutterBottom>
-          Instructor Dashboard
+        {/* Managed Courses - Vertical Layout */}
+        <Typography variant="h6" sx={{ mb: 2 }}>
+          My Courses
         </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Manage your courses and students
-        </Typography>
-      </Box>
-
-      {/* Error Alert */}
-      {error && (
-        <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError('')}>
-          {error}
-        </Alert>
-      )}
-
-      {/* Quick Stats */}
-      {managedCourses.length > 0 && (
-        <Grid container spacing={2} sx={{ mb: 4 }}>
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
-              <CardContent>
-                <Typography color="textSecondary" gutterBottom>
-                  Total Courses
-                </Typography>
-                <Typography variant="h5">{managedCourses.length}</Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
-              <CardContent>
-                <Typography color="textSecondary" gutterBottom>
-                  Total Students
-                </Typography>
-                <Typography variant="h5">
-                  {managedCourses.reduce((sum, course) => sum + (course._count?.students || 0), 0)}
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
-              <CardContent>
-                <Typography color="textSecondary" gutterBottom>
-                  Total Modules
-                </Typography>
-                <Typography variant="h5">
-                  {managedCourses.reduce((sum, course) => sum + (course._count?.modules || 0), 0)}
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      )}
-
-      {/* Managed Courses */}
       {managedCourses.length === 0 ? (
         <Paper sx={{ p: 4, textAlign: 'center' }}>
           <MenuBookIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
@@ -338,86 +352,89 @@ export default function Dashboard() {
           </Button>
         </Paper>
       ) : (
-        <Grid container spacing={3}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {managedCourses.map((course) => (
-            <Grid item xs={12} md={6} lg={4} key={course.id}>
-              <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                <CardContent sx={{ flexGrow: 1 }}>
-                  {/* Course Title */}
-                  <Typography variant="h6" component="h2" gutterBottom>
-                    {course.title}
-                  </Typography>
+            <Card key={course.id}>
+              <CardContent>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <Box sx={{ flex: 1 }}>
+                    {/* Course Title */}
+                    <Typography variant="h6" component="h2" gutterBottom>
+                      {course.title}
+                    </Typography>
 
-                  {/* Published Status */}
-                  <Chip
-                    label={course.published ? 'Published' : 'Draft'}
-                    size="small"
-                    color={course.published ? 'success' : 'default'}
-                    variant="outlined"
-                    sx={{ mb: 2 }}
-                  />
+                    {/* Published Status */}
+                    <Chip
+                      label={course.published ? 'Published' : 'Draft'}
+                      size="small"
+                      color={course.published ? 'success' : 'default'}
+                      variant="outlined"
+                      sx={{ mb: 2 }}
+                    />
 
-                  {/* Description */}
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    {course.description.length > 100
-                      ? `${course.description.substring(0, 100)}...`
-                      : course.description}
-                  </Typography>
+                    {/* Description */}
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                      {course.description.length > 150
+                        ? `${course.description.substring(0, 150)}...`
+                        : course.description}
+                    </Typography>
 
-                  {/* Stats */}
-                  <Box sx={{ mt: 2, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <PeopleIcon fontSize="small" color="action" />
-                      <Typography variant="caption" color="text.secondary">
-                        {course._count?.students || 0} students
-                      </Typography>
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <MenuBookIcon fontSize="small" color="action" />
-                      <Typography variant="caption" color="text.secondary">
-                        {course._count?.modules || 0} modules
-                      </Typography>
+                    {/* Stats */}
+                    <Box sx={{ mt: 2, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <PeopleIcon fontSize="small" color="action" />
+                        <Typography variant="caption" color="text.secondary">
+                          {course._count?.students || 0} students
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <MenuBookIcon fontSize="small" color="action" />
+                        <Typography variant="caption" color="text.secondary">
+                          {course._count?.modules || 0} modules
+                        </Typography>
+                      </Box>
                     </Box>
                   </Box>
-                </CardContent>
-                <CardActions sx={{ flexDirection: 'column', gap: 1, alignItems: 'stretch' }}>
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+
+                  {/* Action Buttons */}
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, ml: 2 }}>
                     <Button
                       size="small"
+                      variant="contained"
                       onClick={() => navigate(`/courses/${course.id}/enrollment`)}
                       startIcon={<PeopleIcon />}
                     >
-                      Manage Students
+                      Students
                     </Button>
                     <Button
                       size="small"
+                      variant="outlined"
                       onClick={() => navigate(`/courses/${course.id}/modules`)}
                       startIcon={<MenuBookIcon />}
                     >
                       Modules
                     </Button>
-                  </Box>
-                  <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button
                       size="small"
-                      onClick={() => navigate(`/courses/${course.id}`)}
-                    >
-                      View
-                    </Button>
-                    <Button
-                      size="small"
+                      variant="outlined"
                       onClick={() => navigate(`/courses/${course.id}/edit`)}
                       startIcon={<EditIcon />}
                     >
                       Edit
                     </Button>
                   </Box>
-                </CardActions>
-              </Card>
-            </Grid>
+                </Box>
+              </CardContent>
+            </Card>
           ))}
-        </Grid>
+        </Box>
       )}
-    </Box>
+      </Grid>
+
+      {/* Right Column - Calendar */}
+      <Grid item xs={12} md={4}>
+        <CompactCalendar />
+      </Grid>
+    </Grid>
   );
 }

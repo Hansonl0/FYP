@@ -1,0 +1,42 @@
+{
+  "assignmentName": "Loop Practice Assignment",
+  "description": "Test OUTPUT_MATCH and CODE_ANALYSIS rubrics",
+  "totalPoints": 100,
+  "rubrics": [
+    {
+      "id": "rubric-1",
+      "type": "OUTPUT_MATCH",
+      "name": "Basic Functionality",
+      "description": "Tests if loop functions produce correct output",
+      "weight": 60,
+      "maxScore": 60,
+      "testCases": [
+        {
+          "name": "Program runs without errors",
+          "expectedOutput": "Sum: 55\nEvens: 3\n1 2 3 4 5",
+          "points": 60
+        }
+      ]
+    },
+    {
+      "id": "rubric-2",
+      "type": "CODE_ANALYSIS",
+      "name": "Loop Usage",
+      "description": "Checks if student used required loop types",
+      "weight": 40,
+      "maxScore": 40,
+      "requirements": [
+        {
+          "type": "MUST_USE_FOR_LOOP",
+          "description": "Must use at least one for loop",
+          "points": 20
+        },
+        {
+          "type": "MUST_USE_WHILE_LOOP",
+          "description": "Must use at least one while loop",
+          "points": 20
+        }
+      ]
+    }
+  ]
+}

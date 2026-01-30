@@ -1,36 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
+import { useMemo, useEffect } from 'react';
 import { useAuthStore } from './store/authStore';
+import { useSettingsStore } from './store/settingsStore';
+import { useTranslation } from 'react-i18next';
 import Layout from './components/Layout';
-import Home from './pages/Home';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Courses from './pages/Courses';
-import CourseDetail from './pages/CourseDetail';
-import CreateCourse from './pages/CreateCourse';
-import AuthCallback from './pages/AuthCallback';
-import ManageEnrollment from './pages/instructor/ManageEnrollment';
-import ManageModules from './pages/instructor/ManageModules';
-import EditCourse from './pages/instructor/EditCourse';
-import ModuleLibrary from './pages/instructor/ModuleLibrary';
-import ModuleTemplateView from './pages/instructor/ModuleTemplateView';
-import ModuleTemplateEdit from './pages/instructor/ModuleTemplateEdit';
-import RubricBuilder from './pages/instructor/RubricBuilder';
-import StudentDashboard from './pages/StudentDashboard';
-import GradingResults from './pages/student/GradingResults';
-import AdminDashboard from './pages/AdminDashboard';
-
-const theme = createTheme({
-  palette: {
-    mode: 'light',
-    primary: {
-      main: '#2196f3',
-    },
-    secondary: {
-      main: '#f50057',
-    },
-  },
-});
+import { appRoutes } from './config/routesConfig';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthStore();
@@ -38,154 +13,87 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
 }
 
 function App() {
+  const fontSizeMultiplier = useSettingsStore((state) => state.fontSizeMultiplier);
+  const language = useSettingsStore((state) => state.language);
+  const { i18n } = useTranslation();
+
+  // Sync language on mount and when it changes
+  useEffect(() => {
+    if (i18n.language !== language) {
+      i18n.changeLanguage(language);
+    }
+  }, [language, i18n]);
+
+  // Create dynamic theme based on UI scale
+  const theme = useMemo(
+    () =>
+      createTheme({
+        palette: {
+          mode: 'light',
+          primary: {
+            main: '#2196f3',
+          },
+          secondary: {
+            main: '#f50057',
+          },
+        },
+        typography: {
+          fontSize: 14 * fontSizeMultiplier,
+          h1: { fontSize: `${2.5 * fontSizeMultiplier}rem` },
+          h2: { fontSize: `${2 * fontSizeMultiplier}rem` },
+          h3: { fontSize: `${1.75 * fontSizeMultiplier}rem` },
+          h4: { fontSize: `${1.5 * fontSizeMultiplier}rem` },
+          h5: { fontSize: `${1.25 * fontSizeMultiplier}rem` },
+          h6: { fontSize: `${1.1 * fontSizeMultiplier}rem` },
+          body1: { fontSize: `${1 * fontSizeMultiplier}rem` },
+          body2: { fontSize: `${0.875 * fontSizeMultiplier}rem` },
+          button: { fontSize: `${0.875 * fontSizeMultiplier}rem` },
+          caption: { fontSize: `${0.75 * fontSizeMultiplier}rem` },
+        },
+        components: {
+          MuiButton: {
+            styleOverrides: {
+              root: {
+                fontSize: `${0.875 * fontSizeMultiplier}rem`,
+              },
+            },
+          },
+          MuiTextField: {
+            styleOverrides: {
+              root: {
+                '& .MuiInputBase-input': {
+                  fontSize: `${1 * fontSizeMultiplier}rem`,
+                },
+              },
+            },
+          },
+        },
+      }),
+    [fontSizeMultiplier]
+  );
+
+  const renderRouteElement = (element: React.ReactNode, requiresAuth?: boolean, useLayout: boolean = true) => {
+    let content = useLayout ? <Layout>{element}</Layout> : <>{element}</>;
+
+    if (requiresAuth) {
+      content = <PrivateRoute>{content}</PrivateRoute>;
+    }
+
+    return content;
+  };
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route
-            path="/dashboard"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <Dashboard />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/my-assignments"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <StudentDashboard />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/courses"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <Courses />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/courses/create"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <CreateCourse />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/courses/:id"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <CourseDetail />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/courses/:id/edit"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <EditCourse />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/courses/:courseId/enrollment"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <ManageEnrollment />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/courses/:id/modules"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <ManageModules />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/module-library"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <ModuleLibrary />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/module-library/:id"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <ModuleTemplateView />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/module-library/:id/edit"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <ModuleTemplateEdit />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/assignments/:assignmentId/rubrics"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <RubricBuilder />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/submissions/:submissionId/results"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <GradingResults />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/admin/dashboard"
-            element={
-              <PrivateRoute>
-                <Layout>
-                  <AdminDashboard />
-                </Layout>
-              </PrivateRoute>
-            }
-          />
+          {appRoutes.map((route) => (
+            <Route
+              key={route.path}
+              path={route.path}
+              element={renderRouteElement(route.element, route.requiresAuth, route.useLayout)}
+            />
+          ))}
         </Routes>
       </BrowserRouter>
     </ThemeProvider>

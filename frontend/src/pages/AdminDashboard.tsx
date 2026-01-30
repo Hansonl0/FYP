@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import { UserRole } from '@prisma/client';
 import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
 interface User {
   id: string;
@@ -36,6 +37,16 @@ interface User {
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState<User[]>([]);
+  const currentUser = useAuthStore((state) => state.user);
+
+  // Super admin accounts have elevated permissions in the UI.
+  // Keep this list in sync with backend/prisma/seed.ts ROLE_ASSIGNMENTS.admins
+  // and backend/src/routes/user.routes.ts SUPER_ADMINS.
+  const isSuperAdmin = Boolean(
+    currentUser &&
+      (currentUser.username === 'Hansonl0' ||
+        currentUser.email === 'Hansonl0')
+  );
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
@@ -223,36 +234,51 @@ export default function AdminDashboard() {
                     </Box>
                   </TableCell>
                   <TableCell>
-                    {user.role === 'ADMIN' ? (
-                      <Tooltip title="ADMIN accounts cannot change their own role to prevent accidental permission loss">
+                    {(() => {
+                      const isRowAdmin = user.role === 'ADMIN';
+                      const isSelf = currentUser && currentUser.id === user.id;
+                      const canEditAdmin = isSuperAdmin && !isSelf;
+
+                      // Super admin can change other ADMIN users' roles, but not their own.
+                      if (isRowAdmin && !canEditAdmin) {
+                        return (
+                          <Tooltip title={
+                            isSelf
+                              ? 'You cannot change your own admin role to avoid locking out all admins.'
+                              : 'Only super admins can change ADMIN roles.'
+                          }>
+                            <Select
+                              size="small"
+                              value={user.role}
+                              disabled={true}
+                              sx={{ minWidth: '120px' }}
+                            >
+                              <MenuItem value="ADMIN">ADMIN</MenuItem>
+                            </Select>
+                          </Tooltip>
+                        );
+                      }
+
+                      return (
                         <Select
                           size="small"
                           value={user.role}
-                          disabled={true}
+                          onChange={(e) =>
+                            handleRoleChangeClick(
+                              user.id,
+                              user.username,
+                              e.target.value as UserRole
+                            )
+                          }
+                          disabled={updatingUserId === user.id}
                           sx={{ minWidth: '120px' }}
                         >
+                          <MenuItem value="STUDENT">STUDENT</MenuItem>
+                          <MenuItem value="INSTRUCTOR">INSTRUCTOR</MenuItem>
                           <MenuItem value="ADMIN">ADMIN</MenuItem>
                         </Select>
-                      </Tooltip>
-                    ) : (
-                      <Select
-                        size="small"
-                        value={user.role}
-                        onChange={(e) =>
-                          handleRoleChangeClick(
-                            user.id,
-                            user.username,
-                            e.target.value as UserRole
-                          )
-                        }
-                        disabled={updatingUserId === user.id}
-                        sx={{ minWidth: '120px' }}
-                      >
-                        <MenuItem value="STUDENT">STUDENT</MenuItem>
-                        <MenuItem value="INSTRUCTOR">INSTRUCTOR</MenuItem>
-                        <MenuItem value="ADMIN">ADMIN</MenuItem>
-                      </Select>
-                    )}
+                      );
+                    })()}
                   </TableCell>
                 </TableRow>
               ))

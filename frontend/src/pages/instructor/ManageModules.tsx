@@ -39,8 +39,10 @@ import {
   ContentCopy as ContentCopyIcon,
   Assignment as AssignmentIcon,
   Grading as GradingIcon,
+  AutoAwesome as AutoAwesomeIcon,
 } from '@mui/icons-material';
 import GradingCriteriaDialog from '../../components/GradingCriteriaDialog';
+import AutoGradingConfig from '../../components/AutoGradingConfig';
 import api from '../../services/api';
 
 interface Module {
@@ -111,6 +113,9 @@ export default function ManageModules() {
   // Grading criteria dialog
   const [gradingDialogOpen, setGradingDialogOpen] = useState(false);
   const [selectedAssignmentForGrading, setSelectedAssignmentForGrading] = useState<Assignment | null>(null);
+
+  // Auto-grading config dialog
+  const [autoGradingConfigOpen, setAutoGradingConfigOpen] = useState(false);
 
   useEffect(() => {
     fetchCourseDetails();
@@ -428,7 +433,21 @@ export default function ManageModules() {
                             </Box>
                           </Box>
                           <Box sx={{ display: 'flex', gap: 1, ml: 2 }}>
-                            <Tooltip title="Set grading criteria for auto-grading">
+                            <Tooltip title="Configure auto-grading (rubrics, test cases)">
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                color="success"
+                                startIcon={<AutoAwesomeIcon />}
+                                onClick={() => {
+                                  setSelectedAssignmentForGrading(assignment);
+                                  setAutoGradingConfigOpen(true);
+                                }}
+                              >
+                                Auto-Grade Config
+                              </Button>
+                            </Tooltip>
+                            <Tooltip title="Set grading criteria for manual grading">
                               <Button
                                 variant="outlined"
                                 size="small"
@@ -439,7 +458,7 @@ export default function ManageModules() {
                                   setGradingDialogOpen(true);
                                 }}
                               >
-                                Criteria
+                                Grading Criteria
                               </Button>
                             </Tooltip>
                             <Button
@@ -734,6 +753,32 @@ export default function ManageModules() {
           </Box>
         </Alert>
       </Snackbar>
+
+      {/* Auto-Grading Configuration Dialog */}
+      {selectedAssignmentForGrading && (
+        <Dialog
+          open={autoGradingConfigOpen}
+          onClose={() => {
+            setAutoGradingConfigOpen(false);
+            setSelectedAssignmentForGrading(null);
+          }}
+          maxWidth="lg"
+          fullWidth
+        >
+          <DialogTitle>
+            Configure Auto-Grading: {selectedAssignmentForGrading.title}
+          </DialogTitle>
+          <DialogContent sx={{ pt: 2 }}>
+            <AutoGradingConfig
+              assignmentId={selectedAssignmentForGrading.id}
+              onSave={() => {
+                setAutoGradingConfigOpen(false);
+                setSelectedAssignmentForGrading(null);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Grading Criteria Dialog */}
       {selectedAssignmentForGrading && (

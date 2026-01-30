@@ -27,6 +27,9 @@ import {
   Divider,
   Stack,
   LinearProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
 } from '@mui/material';
 import {
   Visibility as ViewIcon,
@@ -44,6 +47,7 @@ import {
 } from '@mui/icons-material';
 import { useAuthStore } from '../../store/authStore';
 import GradingCriteriaDialog from '../../components/GradingCriteriaDialog';
+import AutoGradingConfig from '../../components/AutoGradingConfig';
 import api from '../../services/api';
 
 interface Submission {
@@ -89,6 +93,13 @@ export default function SubmissionManagement() {
   // Grading criteria dialog
   const [gradingDialogOpen, setGradingDialogOpen] = useState(false);
   const [selectedAssignmentForCriteria, setSelectedAssignmentForCriteria] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+
+  // Auto-grading config dialog
+  const [autoGradingConfigOpen, setAutoGradingConfigOpen] = useState(false);
+  const [selectedAssignmentForAutoGrading, setSelectedAssignmentForAutoGrading] = useState<{
     id: string;
     title: string;
   } | null>(null);
@@ -230,20 +241,36 @@ export default function SubmissionManagement() {
             </Typography>
           </Box>
           {assignmentIdFilter && submissions.length > 0 && (
-            <Button
-              variant="outlined"
-              color="info"
-              startIcon={<GradingIcon />}
-              onClick={() => {
-                setSelectedAssignmentForCriteria({
-                  id: submissions[0].assignment.id,
-                  title: submissions[0].assignment.title,
-                });
-                setGradingDialogOpen(true);
-              }}
-            >
-              Modify Criteria
-            </Button>
+            <Box sx={{ display: 'flex', gap: 2 }}>
+              <Button
+                variant="outlined"
+                color="info"
+                startIcon={<GradingIcon />}
+                onClick={() => {
+                  setSelectedAssignmentForAutoGrading({
+                    id: submissions[0].assignment.id,
+                    title: submissions[0].assignment.title,
+                  });
+                  setAutoGradingConfigOpen(true);
+                }}
+              >
+                Configure Auto-Grading
+              </Button>
+              <Button
+                variant="outlined"
+                color="info"
+                startIcon={<GradingIcon />}
+                onClick={() => {
+                  setSelectedAssignmentForCriteria({
+                    id: submissions[0].assignment.id,
+                    title: submissions[0].assignment.title,
+                  });
+                  setGradingDialogOpen(true);
+                }}
+              >
+                Modify Criteria
+              </Button>
+            </Box>
           )}
         </Box>
         {assignmentIdFilter && (
@@ -519,6 +546,34 @@ export default function SubmissionManagement() {
             </Accordion>
           ))}
         </Box>
+      )}
+
+      {/* Auto-Grading Configuration Dialog */}
+      {selectedAssignmentForAutoGrading && (
+        <Dialog
+          open={autoGradingConfigOpen}
+          onClose={() => {
+            setAutoGradingConfigOpen(false);
+            setSelectedAssignmentForAutoGrading(null);
+          }}
+          maxWidth="lg"
+          fullWidth
+        >
+          <DialogTitle>
+            Configure Auto-Grading: {selectedAssignmentForAutoGrading.title}
+          </DialogTitle>
+          <DialogContent sx={{ pt: 2 }}>
+            <AutoGradingConfig
+              assignmentId={selectedAssignmentForAutoGrading.id}
+              onSave={() => {
+                setAutoGradingConfigOpen(false);
+                setSelectedAssignmentForAutoGrading(null);
+                // Refresh submissions to reflect any auto-grading config changes
+                fetchSubmissions();
+              }}
+            />
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Grading Criteria Dialog */}

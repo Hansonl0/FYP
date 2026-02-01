@@ -30,6 +30,7 @@ import StudentDashboard from '../pages/StudentDashboard';
 import GradingResults from '../pages/student/GradingResults';
 import AdminDashboard from '../pages/AdminDashboard';
 import ModuleView from '../pages/ModuleView';
+import AssignmentDetail from '../pages/AssignmentDetail';
 import CalendarPage from '../pages/CalendarPage';
 import Settings from '../pages/Settings';
 
@@ -193,6 +194,13 @@ export const appRoutes: AppRouteConfig[] = [
   {
     path: '/modules/:id',
     element: <ModuleView />,
+    requiresAuth: true,
+    useLayout: true,
+    roles: ['STUDENT', 'INSTRUCTOR', 'ADMIN'],
+  },
+  {
+    path: '/modules/:moduleId/assignments/:assignmentId',
+    element: <AssignmentDetail />,
     requiresAuth: true,
     useLayout: true,
     roles: ['STUDENT', 'INSTRUCTOR', 'ADMIN'],

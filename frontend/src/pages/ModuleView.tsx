@@ -334,7 +334,7 @@ export default function ModuleView() {
                   <CardActions>
                     <Button
                       size="small"
-                      onClick={() => navigate(`/assignments/${assignment.id}`)}
+                      onClick={() => navigate(`/modules/${id}/assignments/${assignment.id}`)}
                     >
                       View Details
                     </Button>
@@ -342,7 +342,7 @@ export default function ModuleView() {
                       <Button
                         size="small"
                         variant="contained"
-                        onClick={() => navigate(`/my-assignments`)}
+                        onClick={() => navigate(`/modules/${id}/assignments/${assignment.id}`)}
                       >
                         Start Assignment
                       </Button>

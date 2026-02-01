@@ -412,8 +412,8 @@ export default function AssignmentDetail() {
         <TabPanel value={tabValue} index={1}>
           {gradingConfig.gradingRubrics && gradingConfig.gradingRubrics.length > 0 ? (
             <Grid container spacing={2}>
-              {gradingConfig.gradingRubrics.map((rubric) => (
-                <Grid item xs={12} md={6} key={rubric.id}>
+              {gradingConfig.gradingRubrics.map((rubric, index) => (
+                <Grid item xs={12} md={6} key={rubric.id || index}>
                   <Card>
                     <CardHeader
                       title={rubric.name}
@@ -478,7 +478,7 @@ export default function AssignmentDetail() {
                         />
                       </TableCell>
                       <TableCell align="right">
-                        {submission.finalScore !== undefined ? `${submission.finalScore.toFixed(1)}%` : '-'}
+                        {submission.finalScore !== null && submission.finalScore !== undefined ? `${submission.finalScore.toFixed(1)}%` : '-'}
                       </TableCell>
                       <TableCell>
                         {submission.submittedAt

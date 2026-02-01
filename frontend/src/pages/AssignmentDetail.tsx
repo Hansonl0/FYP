@@ -1,1 +1,648 @@
-import { useState, useEffect } from 'react';\nimport { useParams, useNavigate } from 'react-router-dom';\nimport {\n  Typography,\n  Box,\n  Paper,\n  Button,\n  CircularProgress,\n  Alert,\n  Chip,\n  Divider,\n  Card,\n  CardContent,\n  CardHeader,\n  Table,\n  TableBody,\n  TableCell,\n  TableContainer,\n  TableHead,\n  TableRow,\n  Dialog,\n  DialogTitle,\n  DialogContent,\n  DialogActions,\n  TextField,\n  FormControl,\n  InputLabel,\n  Select,\n  MenuItem,\n  Grid,\n  Stack,\n  Tabs,\n  Tab,\n  LinearProgress,\n} from '@mui/material';\nimport {\n  ArrowBack as ArrowBackIcon,\n  CalendarToday as CalendarIcon,\n  Code as CodeIcon,\n  GitHub as GitHubIcon,\n  CloudUpload as UploadIcon,\n  CheckCircle as CheckCircleIcon,\n  HourglassEmpty as PendingIcon,\n  Assignment as AssignmentIcon,\n  AutoAwesome as AutoAwesomeIcon,\n  Grade as GradeIcon,\n  Edit as EditIcon,\n  Refresh as RefreshIcon,\n} from '@mui/icons-material';\nimport { useAuthStore } from '../store/authStore';\nimport CodespaceSubmissionDialog from '../components/CodespaceSubmissionDialog';\nimport FileSubmissionDialog from '../components/FileSubmissionDialog';\nimport api from '../services/api';\n\ninterface Assignment {\n  id: string;\n  title: string;\n  description: string;\n  dueDate?: string;\n  repoTemplate?: string;\n  skeletonCode?: string;\n  fileName?: string;\n  language?: string;\n  moduleId: string;\n  module: {\n    title: string;\n    courseId: string;\n    course: {\n      id: string;\n      title: string;\n      instructor: {\n        id: string;\n        name: string;\n      };\n    };\n  };\n  createdAt: string;\n}\n\ninterface Submission {\n  id: string;\n  student: {\n    id: string;\n    name: string;\n    username: string;\n    email: string;\n  };\n  status: 'PENDING' | 'SUBMITTED' | 'GRADED';\n  gradingStatus?: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';\n  grade?: number;\n  finalScore?: number;\n  autoGradeScore?: number;\n  submittedAt?: string;\n  gradedAt?: string;\n}\n\ninterface GradingConfig {\n  autoGradingEnabled: boolean;\n  language?: string;\n  gradingRubrics?: Array<{\n    id: string;\n    name: string;\n    type: string;\n    weight: number;\n    maxScore: number;\n  }>;\n}\n\ninterface TabPanelProps {\n  children?: React.ReactNode;\n  index: number;\n  value: number;\n}\n\nfunction TabPanel(props: TabPanelProps) {\n  const { children, value, index, ...other } = props;\n  return (\n    <div role=\"tabpanel\" hidden={value !== index} {...other}>\n      {value === index && <Box sx={{ py: 2 }}>{children}</Box>}\n    </div>\n  );\n}\n\nexport default function AssignmentDetail() {\n  const { moduleId, assignmentId } = useParams<{ moduleId: string; assignmentId: string }>();\n  const navigate = useNavigate();\n  const { user } = useAuthStore();\n\n  const [assignment, setAssignment] = useState<Assignment | null>(null);\n  const [submissions, setSubmissions] = useState<Submission[]>([]);\n  const [gradingConfig, setGradingConfig] = useState<GradingConfig | null>(null);\n  const [loading, setLoading] = useState(true);\n  const [error, setError] = useState('');\n  const [tabValue, setTabValue] = useState(0);\n\n  const [codespaceDlgOpen, setCodespaceDlgOpen] = useState(false);\n  const [fileDlgOpen, setFileDlgOpen] = useState(false);\n\n  const isInstructor = user?.role === 'INSTRUCTOR' || user?.role === 'ADMIN';\n  const isOwner = assignment?.module.course.instructor.id === user?.id || user?.role === 'ADMIN';\n\n  useEffect(() => {\n    if (moduleId && assignmentId) {\n      fetchAssignmentData();\n    }\n  }, [moduleId, assignmentId]);\n\n  const fetchAssignmentData = async () => {\n    try {\n      setLoading(true);\n      setError('');\n\n      // Fetch assignment details\n      const assignResponse = await api.get(`/modules/${moduleId}/assignments/${assignmentId}`);\n      setAssignment(assignResponse.data.assignment);\n\n      // Fetch grading config\n      try {\n        const configResponse = await api.get(`/assignments/${assignmentId}/grading-config`);\n        setGradingConfig(configResponse.data.config);\n      } catch (err: any) {\n        // No config is fine, just skip\n        console.log('No grading config for this assignment');\n      }\n\n      // If instructor, fetch submissions for all enrolled students\n      if (isInstructor) {\n        try {\n          const submissionsResponse = await api.get(\n            `/assignments/${assignmentId}/submissions?includeStudents=true`\n          );\n          setSubmissions(submissionsResponse.data.submissions || []);\n        } catch (err: any) {\n          console.log('Failed to fetch submissions');\n        }\n      } else {\n        // If student, fetch their own submission status\n        try {\n          const submissionsResponse = await api.get(\n            `/assignments/${assignmentId}/submissions/me`\n          );\n          setSubmissions(submissionsResponse.data.submissions ? [submissionsResponse.data.submissions] : []);\n        } catch (err: any) {\n          console.log('No submission for this student yet');\n        }\n      }\n    } catch (err: any) {\n      setError(err.response?.data?.error || 'Failed to fetch assignment data');\n      console.error('Fetch error:', err);\n    } finally {\n      setLoading(false);\n    }\n  };\n\n  const handleSubmissionSuccess = () => {\n    // Refresh submissions after successful submission\n    setTimeout(() => {\n      fetchAssignmentData();\n    }, 1000);\n  };\n\n  const getStatusColor = (status: string, gradingStatus?: string) => {\n    if (status === 'GRADED') return 'success';\n    if (gradingStatus === 'COMPLETED') return 'info';\n    if (gradingStatus === 'RUNNING') return 'warning';\n    if (status === 'SUBMITTED') return 'primary';\n    return 'default';\n  };\n\n  const getStatusText = (status: string, gradingStatus?: string) => {\n    if (status === 'GRADED') return 'Graded';\n    if (gradingStatus === 'COMPLETED') return 'Auto-Graded';\n    if (gradingStatus === 'RUNNING') return 'Grading...';\n    if (status === 'SUBMITTED') return 'Submitted';\n    return 'Not Submitted';\n  };\n\n  if (loading) {\n    return (\n      <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>\n        <CircularProgress />\n      </Box>\n    );\n  }\n\n  if (error || !assignment) {\n    return (\n      <Box>\n        <Alert severity=\"error\">{error || 'Assignment not found'}</Alert>\n        <Button\n          startIcon={<ArrowBackIcon />}\n          onClick={() => navigate(-1)}\n          sx={{ mt: 2 }}\n        >\n          Go Back\n        </Button>\n      </Box>\n    );\n  }\n\n  return (\n    <Box>\n      {/* Breadcrumb / Back Navigation */}\n      <Box sx={{ mb: 2 }}>\n        <Button\n          startIcon={<ArrowBackIcon />}\n          onClick={() => navigate(`/modules/${moduleId}`)}\n          size=\"small\"\n        >\n          Back to {assignment.module.title}\n        </Button>\n      </Box>\n\n      {/* Header */}\n      <Paper sx={{ p: 3, mb: 3 }}>\n        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>\n          <Box sx={{ flex: 1 }}>\n            <Typography variant=\"h4\" gutterBottom>\n              {assignment.title}\n            </Typography>\n            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>\n              <Chip label={assignment.module.title} size=\"small\" variant=\"outlined\" />\n              <Chip label={assignment.module.course.title} size=\"small\" color=\"primary\" />\n              {assignment.language && (\n                <Chip icon={<CodeIcon />} label={assignment.language} size=\"small\" />\n              )}\n              {assignment.dueDate && (\n                <Chip\n                  icon={<CalendarIcon />}\n                  label={`Due: ${new Date(assignment.dueDate).toLocaleDateString()}`}\n                  size=\"small\"\n                  color={new Date(assignment.dueDate) < new Date() ? 'error' : 'default'}\n                />\n              )}\n            </Box>\n\n            {assignment.description && (\n              <Typography variant=\"body1\" color=\"text.secondary\" paragraph>\n                {assignment.description}\n              </Typography>\n            )}\n          </Box>\n\n          {/* Action buttons for instructors */}\n          {isOwner && isInstructor && (\n            <Box sx={{ display: 'flex', gap: 1, ml: 2 }}>\n              <Button\n                variant=\"outlined\"\n                size=\"small\"\n                startIcon={<AutoAwesomeIcon />}\n                color=\"success\"\n                onClick={() => navigate(`/submissions?assignmentId=${assignmentId}`)}\n              >\n                Auto-Grade Config\n              </Button>\n              <Button\n                variant=\"outlined\"\n                size=\"small\"\n                startIcon={<GradeIcon />}\n                onClick={() => navigate(`/submissions?assignmentId=${assignmentId}`)}\n              >\n                View All Submissions\n              </Button>\n            </Box>\n          )}\n        </Box>\n      </Paper>\n\n      {/* Error Alert */}\n      {error && (\n        <Alert severity=\"error\" sx={{ mb: 3 }} onClose={() => setError('')}>\n          {error}\n        </Alert>\n      )}\n\n      {/* Tabs */}\n      <Paper sx={{ mb: 3 }}>\n        <Tabs value={tabValue} onChange={(_, newValue) => setTabValue(newValue)}>\n          <Tab label=\"Assignment Details\" />\n          {gradingConfig?.autoGradingEnabled && <Tab label=\"Rubrics\" />}\n          {isInstructor && <Tab label={`Submissions (${submissions.length})`} />}\n          {!isInstructor && <Tab label=\"Your Submission\" />}\n        </Tabs>\n      </Paper>\n\n      {/* Tab Panels */}\n\n      {/* Assignment Details Tab */}\n      <TabPanel value={tabValue} index={0}>\n        <Grid container spacing={3}>\n          {/* Assignment Information */}\n          <Grid item xs={12} md={6}>\n            <Card>\n              <CardHeader title=\"Assignment Information\" />\n              <Divider />\n              <CardContent>\n                <Stack spacing={2}>\n                  <Box>\n                    <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                      Module\n                    </Typography>\n                    <Typography variant=\"body1\">{assignment.module.title}</Typography>\n                  </Box>\n                  <Box>\n                    <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                      Course\n                    </Typography>\n                    <Typography variant=\"body1\">{assignment.module.course.title}</Typography>\n                  </Box>\n                  <Box>\n                    <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                      Instructor\n                    </Typography>\n                    <Typography variant=\"body1\">{assignment.module.course.instructor.name}</Typography>\n                  </Box>\n                  {assignment.dueDate && (\n                    <Box>\n                      <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                        Due Date\n                      </Typography>\n                      <Typography\n                        variant=\"body1\"\n                        color={new Date(assignment.dueDate) < new Date() ? 'error' : 'inherit'}\n                      >\n                        {new Date(assignment.dueDate).toLocaleString()}\n                      </Typography>\n                    </Box>\n                  )}\n                  <Box>\n                    <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                      Language\n                    </Typography>\n                    <Typography variant=\"body1\">{assignment.language || 'Not specified'}</Typography>\n                  </Box>\n                </Stack>\n              </CardContent>\n            </Card>\n          </Grid>\n\n          {/* Instructions & Resources */}\n          <Grid item xs={12} md={6}>\n            <Card>\n              <CardHeader title=\"Resources\" />\n              <Divider />\n              <CardContent>\n                <Stack spacing={2}>\n                  {assignment.repoTemplate && (\n                    <Box>\n                      <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                        GitHub Repository Template\n                      </Typography>\n                      <Button\n                        variant=\"outlined\"\n                        size=\"small\"\n                        startIcon={<GitHubIcon />}\n                        href={assignment.repoTemplate}\n                        target=\"_blank\"\n                        rel=\"noopener noreferrer\"\n                        fullWidth\n                      >\n                        View Template\n                      </Button>\n                    </Box>\n                  )}\n\n                  {assignment.skeletonCode && (\n                    <Box>\n                      <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                        Starter Code\n                      </Typography>\n                      <Paper\n                        sx={{\n                          p: 2,\n                          backgroundColor: '#f5f5f5',\n                          fontFamily: 'monospace',\n                          fontSize: '0.875rem',\n                          maxHeight: '200px',\n                          overflow: 'auto',\n                          whiteSpace: 'pre-wrap',\n                          wordBreak: 'break-word',\n                        }}\n                      >\n                        {assignment.skeletonCode}\n                      </Paper>\n                      <Typography variant=\"caption\" color=\"text.secondary\" sx={{ mt: 1, display: 'block' }}>\n                        File: {assignment.fileName}\n                      </Typography>\n                    </Box>\n                  )}\n                </Stack>\n              </CardContent>\n            </Card>\n          </Grid>\n        </Grid>\n      </TabPanel>\n\n      {/* Rubrics Tab */}\n      {gradingConfig?.autoGradingEnabled && (\n        <TabPanel value={tabValue} index={1}>\n          {gradingConfig.gradingRubrics && gradingConfig.gradingRubrics.length > 0 ? (\n            <Grid container spacing={2}>\n              {gradingConfig.gradingRubrics.map((rubric) => (\n                <Grid item xs={12} md={6} key={rubric.id}>\n                  <Card>\n                    <CardHeader\n                      title={rubric.name}\n                      subheader={`${rubric.type} • ${rubric.weight * 100}% weight`}\n                    />\n                    <Divider />\n                    <CardContent>\n                      <Box sx={{ mb: 2 }}>\n                        <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                          Points\n                        </Typography>\n                        <Typography variant=\"h6\">{rubric.maxScore}</Typography>\n                      </Box>\n                      <Box>\n                        <Chip label={rubric.type} size=\"small\" />\n                      </Box>\n                    </CardContent>\n                  </Card>\n                </Grid>\n              ))}\n            </Grid>\n          ) : (\n            <Alert severity=\"info\">No rubrics defined for this assignment yet.</Alert>\n          )}\n        </TabPanel>\n      )}\n\n      {/* Submissions Tab for Instructors */}\n      {isInstructor && (\n        <TabPanel value={tabValue} index={gradingConfig?.autoGradingEnabled ? 2 : 1}>\n          {submissions.length === 0 ? (\n            <Alert severity=\"info\">No submissions yet.</Alert>\n          ) : (\n            <TableContainer component={Paper}>\n              <Table>\n                <TableHead>\n                  <TableRow sx={{ backgroundColor: '#f5f5f5' }}>\n                    <TableCell>Student</TableCell>\n                    <TableCell>Username</TableCell>\n                    <TableCell>Email</TableCell>\n                    <TableCell>Status</TableCell>\n                    <TableCell align=\"right\">Score</TableCell>\n                    <TableCell>Submitted At</TableCell>\n                    <TableCell>Actions</TableCell>\n                  </TableRow>\n                </TableHead>\n                <TableBody>\n                  {submissions.map((submission) => (\n                    <TableRow key={submission.id}>\n                      <TableCell>{submission.student.name}</TableCell>\n                      <TableCell>{submission.student.username}</TableCell>\n                      <TableCell>{submission.student.email}</TableCell>\n                      <TableCell>\n                        <Chip\n                          label={getStatusText(submission.status, submission.gradingStatus)}\n                          color={getStatusColor(submission.status, submission.gradingStatus) as any}\n                          size=\"small\"\n                          icon={\n                            submission.status === 'GRADED' || submission.gradingStatus === 'COMPLETED' ? (\n                              <CheckCircleIcon />\n                            ) : (\n                              <PendingIcon />\n                            )\n                          }\n                        />\n                      </TableCell>\n                      <TableCell align=\"right\">\n                        {submission.finalScore !== undefined ? `${submission.finalScore.toFixed(1)}%` : '-'}\n                      </TableCell>\n                      <TableCell>\n                        {submission.submittedAt\n                          ? new Date(submission.submittedAt).toLocaleString()\n                          : 'Not submitted'}\n                      </TableCell>\n                      <TableCell>\n                        <Button\n                          size=\"small\"\n                          variant=\"outlined\"\n                          onClick={() =>\n                            navigate(`/submissions/${submission.id}/details`)\n                          }\n                        >\n                          View\n                        </Button>\n                      </TableCell>\n                    </TableRow>\n                  ))}\n                </TableBody>\n              </Table>\n            </TableContainer>\n          )}\n        </TabPanel>\n      )}\n\n      {/* Your Submission Tab for Students */}\n      {!isInstructor && (\n        <TabPanel value={tabValue} index={gradingConfig?.autoGradingEnabled ? 2 : 1}>\n          {submissions.length === 0 ? (\n            <Card>\n              <CardContent sx={{ textAlign: 'center', py: 4 }}>\n                <AssignmentIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />\n                <Typography variant=\"h6\" gutterBottom>\n                  No Submission Yet\n                </Typography>\n                <Typography variant=\"body2\" color=\"text.secondary\" sx={{ mb: 3 }}>\n                  Submit your solution to this assignment using one of the methods below.\n                </Typography>\n                <Stack spacing={2} sx={{ mt: 3 }}>\n                  <Button\n                    variant=\"contained\"\n                    startIcon={<CodeIcon />}\n                    onClick={() => setCodespaceDlgOpen(true)}\n                    fullWidth\n                  >\n                    Submit from Codespace\n                  </Button>\n                  <Button\n                    variant=\"outlined\"\n                    startIcon={<UploadIcon />}\n                    onClick={() => setFileDlgOpen(true)}\n                    fullWidth\n                  >\n                    Upload File\n                  </Button>\n                </Stack>\n              </CardContent>\n            </Card>\n          ) : (\n            <Grid container spacing={3}>\n              {submissions.map((submission) => (\n                <Grid item xs={12} key={submission.id}>\n                  <Card>\n                    <CardHeader title=\"Your Submission\" />\n                    <Divider />\n                    <CardContent>\n                      <Grid container spacing={2} sx={{ mb: 3 }}>\n                        <Grid item xs={12} sm={6}>\n                          <Box>\n                            <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                              Status\n                            </Typography>\n                            <Chip\n                              label={getStatusText(submission.status, submission.gradingStatus)}\n                              color={getStatusColor(submission.status, submission.gradingStatus) as any}\n                              icon={\n                                submission.status === 'GRADED' ||\n                                submission.gradingStatus === 'COMPLETED' ? (\n                                  <CheckCircleIcon />\n                                ) : (\n                                  <PendingIcon />\n                                )\n                              }\n                            />\n                          </Box>\n                        </Grid>\n                        {submission.finalScore !== undefined && (\n                          <Grid item xs={12} sm={6}>\n                            <Box>\n                              <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                                Final Score\n                              </Typography>\n                              <Typography variant=\"h6\" color=\"success.main\">\n                                {submission.finalScore.toFixed(1)}%\n                              </Typography>\n                            </Box>\n                          </Grid>\n                        )}\n                        {submission.submittedAt && (\n                          <Grid item xs={12}>\n                            <Box>\n                              <Typography variant=\"body2\" color=\"text.secondary\" gutterBottom>\n                                Submitted At\n                              </Typography>\n                              <Typography variant=\"body2\">\n                                {new Date(submission.submittedAt).toLocaleString()}\n                              </Typography>\n                            </Box>\n                          </Grid>\n                        )}\n                      </Grid>\n\n                      <Button\n                        variant=\"outlined\"\n                        onClick={() => navigate(`/submissions/${submission.id}/results`)}\n                        fullWidth\n                        sx={{ mb: 2 }}\n                      >\n                        View Grading Results\n                      </Button>\n\n                      <Divider sx={{ my: 2 }} />\n\n                      <Typography variant=\"body2\" color=\"text.secondary\" sx={{ mb: 2 }}>\n                        Want to submit a new version?\n                      </Typography>\n\n                      <Stack spacing={1}>\n                        <Button\n                          variant=\"contained\"\n                          startIcon={<CodeIcon />}\n                          onClick={() => setCodespaceDlgOpen(true)}\n                          size=\"small\"\n                        >\n                          Submit from Codespace\n                        </Button>\n                        <Button\n                          variant=\"outlined\"\n                          startIcon={<UploadIcon />}\n                          onClick={() => setFileDlgOpen(true)}\n                          size=\"small\"\n                        >\n                          Upload File\n                        </Button>\n                      </Stack>\n                    </CardContent>\n                  </Card>\n                </Grid>\n              ))}\n            </Grid>\n          )}\n        </TabPanel>\n      )}\n\n      {/* Submission Dialogs */}\n      <CodespaceSubmissionDialog\n        open={codespaceDlgOpen}\n        onClose={() => setCodespaceDlgOpen(false)}\n        assignmentId={assignmentId || ''}\n        assignmentTitle={assignment.title}\n        onSuccess={handleSubmissionSuccess}\n      />\n\n      <FileSubmissionDialog\n        open={fileDlgOpen}\n        onClose={() => setFileDlgOpen(false)}\n        assignmentId={assignmentId || ''}\n        assignmentTitle={assignment.title}\n        onSuccess={handleSubmissionSuccess}\n      />\n    </Box>\n  );\n}\n
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import {
+  Typography,
+  Box,
+  Paper,
+  Button,
+  CircularProgress,
+  Alert,
+  Chip,
+  Divider,
+  Card,
+  CardContent,
+  CardHeader,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Grid,
+  Stack,
+  Tabs,
+  Tab,
+} from '@mui/material';
+import {
+  ArrowBack as ArrowBackIcon,
+  CalendarToday as CalendarIcon,
+  Code as CodeIcon,
+  GitHub as GitHubIcon,
+  CloudUpload as UploadIcon,
+  CheckCircle as CheckCircleIcon,
+  HourglassEmpty as PendingIcon,
+  Assignment as AssignmentIcon,
+  AutoAwesome as AutoAwesomeIcon,
+  Grade as GradeIcon,
+  Refresh as RefreshIcon,
+} from '@mui/icons-material';
+import { useAuthStore } from '../store/authStore';
+import CodespaceSubmissionDialog from '../components/CodespaceSubmissionDialog';
+import FileSubmissionDialog from '../components/FileSubmissionDialog';
+import api from '../services/api';
+
+interface Assignment {
+  id: string;
+  title: string;
+  description: string;
+  dueDate?: string;
+  repoTemplate?: string;
+  skeletonCode?: string;
+  fileName?: string;
+  language?: string;
+  moduleId: string;
+  module: {
+    title: string;
+    courseId: string;
+    course: {
+      id: string;
+      title: string;
+      instructor: {
+        id: string;
+        name: string;
+      };
+    };
+  };
+  createdAt: string;
+}
+
+interface Submission {
+  id: string;
+  student: {
+    id: string;
+    name: string;
+    username: string;
+    email: string;
+  };
+  status: 'PENDING' | 'SUBMITTED' | 'GRADED';
+  gradingStatus?: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+  grade?: number;
+  finalScore?: number;
+  autoGradeScore?: number;
+  submittedAt?: string;
+  gradedAt?: string;
+}
+
+interface GradingConfig {
+  autoGradingEnabled: boolean;
+  language?: string;
+  gradingRubrics?: Array<{
+    id: string;
+    name: string;
+    type: string;
+    weight: number;
+    maxScore: number;
+  }>;
+}
+
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+}
+
+function TabPanel(props: TabPanelProps) {
+  const { children, value, index, ...other } = props;
+  return (
+    <div role="tabpanel" hidden={value !== index} {...other}>
+      {value === index && <Box sx={{ py: 2 }}>{children}</Box>}
+    </div>
+  );
+}
+
+export default function AssignmentDetail() {
+  const { moduleId, assignmentId } = useParams<{ moduleId: string; assignmentId: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+
+  const [assignment, setAssignment] = useState<Assignment | null>(null);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [gradingConfig, setGradingConfig] = useState<GradingConfig | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [tabValue, setTabValue] = useState(0);
+
+  const [codespaceDlgOpen, setCodespaceDlgOpen] = useState(false);
+  const [fileDlgOpen, setFileDlgOpen] = useState(false);
+
+  const isInstructor = user?.role === 'INSTRUCTOR' || user?.role === 'ADMIN';
+  const isOwner = assignment?.module.course.instructor.id === user?.id || user?.role === 'ADMIN';
+
+  useEffect(() => {
+    if (moduleId && assignmentId) {
+      fetchAssignmentData();
+    }
+  }, [moduleId, assignmentId]);
+
+  const fetchAssignmentData = async () => {
+    try {
+      setLoading(true);
+      setError('');
+
+      const assignResponse = await api.get(`/modules/${moduleId}/assignments/${assignmentId}`);
+      setAssignment(assignResponse.data.assignment);
+
+      try {
+        const configResponse = await api.get(`/assignments/${assignmentId}/grading-config`);
+        setGradingConfig(configResponse.data.config);
+      } catch (err: any) {
+        console.log('No grading config for this assignment');
+      }
+
+      if (isInstructor) {
+        try {
+          const submissionsResponse = await api.get(
+            `/assignments/${assignmentId}/submissions?includeStudents=true`
+          );
+          setSubmissions(submissionsResponse.data.submissions || []);
+        } catch (err: any) {
+          console.log('Failed to fetch submissions');
+        }
+      } else {
+        try {
+          const submissionsResponse = await api.get(
+            `/assignments/${assignmentId}/submissions/me`
+          );
+          setSubmissions(submissionsResponse.data.submissions ? [submissionsResponse.data.submissions] : []);
+        } catch (err: any) {
+          console.log('No submission for this student yet');
+        }
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to fetch assignment data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmissionSuccess = () => {
+    setTimeout(() => {
+      fetchAssignmentData();
+    }, 1000);
+  };
+
+  const getStatusColor = (status: string, gradingStatus?: string) => {
+    if (status === 'GRADED') return 'success';
+    if (gradingStatus === 'COMPLETED') return 'info';
+    if (gradingStatus === 'RUNNING') return 'warning';
+    if (status === 'SUBMITTED') return 'primary';
+    return 'default';
+  };
+
+  const getStatusText = (status: string, gradingStatus?: string) => {
+    if (status === 'GRADED') return 'Graded';
+    if (gradingStatus === 'COMPLETED') return 'Auto-Graded';
+    if (gradingStatus === 'RUNNING') return 'Grading...';
+    if (status === 'SUBMITTED') return 'Submitted';
+    return 'Not Submitted';
+  };
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (error || !assignment) {
+    return (
+      <Box>
+        <Alert severity="error">{error || 'Assignment not found'}</Alert>
+        <Button
+          startIcon={<ArrowBackIcon />}
+          onClick={() => navigate(-1)}
+          sx={{ mt: 2 }}
+        >
+          Go Back
+        </Button>
+      </Box>
+    );
+  }
+
+  return (
+    <Box>
+      <Box sx={{ mb: 2 }}>
+        <Button
+          startIcon={<ArrowBackIcon />}
+          onClick={() => navigate(`/modules/${moduleId}`)}
+          size="small"
+        >
+          Back to {assignment.module.title}
+        </Button>
+      </Box>
+
+      <Paper sx={{ p: 3, mb: 3 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h4" gutterBottom>
+              {assignment.title}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
+              <Chip label={assignment.module.title} size="small" variant="outlined" />
+              <Chip label={assignment.module.course.title} size="small" color="primary" />
+              {assignment.language && (
+                <Chip icon={<CodeIcon />} label={assignment.language} size="small" />
+              )}
+              {assignment.dueDate && (
+                <Chip
+                  icon={<CalendarIcon />}
+                  label={`Due: ${new Date(assignment.dueDate).toLocaleDateString()}`}
+                  size="small"
+                  color={new Date(assignment.dueDate) < new Date() ? 'error' : 'default'}
+                />
+              )}
+            </Box>
+            {assignment.description && (
+              <Typography variant="body1" color="text.secondary" paragraph>
+                {assignment.description}
+              </Typography>
+            )}
+          </Box>
+
+          {isOwner && isInstructor && (
+            <Box sx={{ display: 'flex', gap: 1, ml: 2 }}>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<AutoAwesomeIcon />}
+                color="success"
+                onClick={() => navigate(`/submissions?assignmentId=${assignmentId}`)}
+              >
+                Auto-Grade Config
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<GradeIcon />}
+                onClick={() => navigate(`/submissions?assignmentId=${assignmentId}`)}
+              >
+                View All Submissions
+              </Button>
+            </Box>
+          )}
+        </Box>
+      </Paper>
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError('')}>
+          {error}
+        </Alert>
+      )}
+
+      <Paper sx={{ mb: 3 }}>
+        <Tabs value={tabValue} onChange={(_, newValue) => setTabValue(newValue)}>
+          <Tab label="Assignment Details" />
+          {gradingConfig?.autoGradingEnabled && <Tab label="Rubrics" />}
+          {isInstructor && <Tab label={`Submissions (${submissions.length})`} />}
+          {!isInstructor && <Tab label="Your Submission" />}
+        </Tabs>
+      </Paper>
+
+      <TabPanel value={tabValue} index={0}>
+        <Grid container spacing={3}>
+          <Grid item xs={12} md={6}>
+            <Card>
+              <CardHeader title="Assignment Information" />
+              <Divider />
+              <CardContent>
+                <Stack spacing={2}>
+                  <Box>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      Module
+                    </Typography>
+                    <Typography variant="body1">{assignment.module.title}</Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      Course
+                    </Typography>
+                    <Typography variant="body1">{assignment.module.course.title}</Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      Instructor
+                    </Typography>
+                    <Typography variant="body1">{assignment.module.course.instructor.name}</Typography>
+                  </Box>
+                  {assignment.dueDate && (
+                    <Box>
+                      <Typography variant="body2" color="text.secondary" gutterBottom>
+                        Due Date
+                      </Typography>
+                      <Typography
+                        variant="body1"
+                        color={new Date(assignment.dueDate) < new Date() ? 'error' : 'inherit'}
+                      >
+                        {new Date(assignment.dueDate).toLocaleString()}
+                      </Typography>
+                    </Box>
+                  )}
+                  <Box>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      Language
+                    </Typography>
+                    <Typography variant="body1">{assignment.language || 'Not specified'}</Typography>
+                  </Box>
+                </Stack>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} md={6}>
+            <Card>
+              <CardHeader title="Resources" />
+              <Divider />
+              <CardContent>
+                <Stack spacing={2}>
+                  {assignment.repoTemplate && (
+                    <Box>
+                      <Typography variant="body2" color="text.secondary" gutterBottom>
+                        GitHub Repository Template
+                      </Typography>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<GitHubIcon />}
+                        href={assignment.repoTemplate}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        fullWidth
+                      >
+                        View Template
+                      </Button>
+                    </Box>
+                  )}
+
+                  {assignment.skeletonCode && (
+                    <Box>
+                      <Typography variant="body2" color="text.secondary" gutterBottom>
+                        Starter Code
+                      </Typography>
+                      <Paper
+                        sx={{
+                          p: 2,
+                          backgroundColor: '#f5f5f5',
+                          fontFamily: 'monospace',
+                          fontSize: '0.875rem',
+                          maxHeight: '200px',
+                          overflow: 'auto',
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-word',
+                        }}
+                      >
+                        {assignment.skeletonCode}
+                      </Paper>
+                      <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                        File: {assignment.fileName}
+                      </Typography>
+                    </Box>
+                  )}
+                </Stack>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+      </TabPanel>
+
+      {gradingConfig?.autoGradingEnabled && (
+        <TabPanel value={tabValue} index={1}>
+          {gradingConfig.gradingRubrics && gradingConfig.gradingRubrics.length > 0 ? (
+            <Grid container spacing={2}>
+              {gradingConfig.gradingRubrics.map((rubric) => (
+                <Grid item xs={12} md={6} key={rubric.id}>
+                  <Card>
+                    <CardHeader
+                      title={rubric.name}
+                      subheader={`${rubric.type} - ${rubric.weight * 100}% weight`}
+                    />
+                    <Divider />
+                    <CardContent>
+                      <Box sx={{ mb: 2 }}>
+                        <Typography variant="body2" color="text.secondary" gutterBottom>
+                          Points
+                        </Typography>
+                        <Typography variant="h6">{rubric.maxScore}</Typography>
+                      </Box>
+                      <Chip label={rubric.type} size="small" />
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          ) : (
+            <Alert severity="info">No rubrics defined for this assignment yet.</Alert>
+          )}
+        </TabPanel>
+      )}
+
+      {isInstructor && (
+        <TabPanel value={tabValue} index={gradingConfig?.autoGradingEnabled ? 2 : 1}>
+          {submissions.length === 0 ? (
+            <Alert severity="info">No submissions yet.</Alert>
+          ) : (
+            <TableContainer component={Paper}>
+              <Table>
+                <TableHead>
+                  <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+                    <TableCell>Student</TableCell>
+                    <TableCell>Username</TableCell>
+                    <TableCell>Email</TableCell>
+                    <TableCell>Status</TableCell>
+                    <TableCell align="right">Score</TableCell>
+                    <TableCell>Submitted At</TableCell>
+                    <TableCell>Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {submissions.map((submission) => (
+                    <TableRow key={submission.id}>
+                      <TableCell>{submission.student.name}</TableCell>
+                      <TableCell>{submission.student.username}</TableCell>
+                      <TableCell>{submission.student.email}</TableCell>
+                      <TableCell>
+                        <Chip
+                          label={getStatusText(submission.status, submission.gradingStatus)}
+                          color={getStatusColor(submission.status, submission.gradingStatus) as any}
+                          size="small"
+                          icon={
+                            submission.status === 'GRADED' || submission.gradingStatus === 'COMPLETED' ? (
+                              <CheckCircleIcon />
+                            ) : (
+                              <PendingIcon />
+                            )
+                          }
+                        />
+                      </TableCell>
+                      <TableCell align="right">
+                        {submission.finalScore !== undefined ? `${submission.finalScore.toFixed(1)}%` : '-'}
+                      </TableCell>
+                      <TableCell>
+                        {submission.submittedAt
+                          ? new Date(submission.submittedAt).toLocaleString()
+                          : 'Not submitted'}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => navigate(`/submissions/${submission.id}/details`)}
+                        >
+                          View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </TabPanel>
+      )}
+
+      {!isInstructor && (
+        <TabPanel value={tabValue} index={gradingConfig?.autoGradingEnabled ? 2 : 1}>
+          {submissions.length === 0 ? (
+            <Card>
+              <CardContent sx={{ textAlign: 'center', py: 4 }}>
+                <AssignmentIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
+                <Typography variant="h6" gutterBottom>
+                  No Submission Yet
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  Submit your solution to this assignment using one of the methods below.
+                </Typography>
+                <Stack spacing={2} sx={{ mt: 3 }}>
+                  <Button
+                    variant="contained"
+                    startIcon={<CodeIcon />}
+                    onClick={() => setCodespaceDlgOpen(true)}
+                    fullWidth
+                  >
+                    Submit from Codespace
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    startIcon={<UploadIcon />}
+                    onClick={() => setFileDlgOpen(true)}
+                    fullWidth
+                  >
+                    Upload File
+                  </Button>
+                </Stack>
+              </CardContent>
+            </Card>
+          ) : (
+            <Grid container spacing={3}>
+              {submissions.map((submission) => (
+                <Grid item xs={12} key={submission.id}>
+                  <Card>
+                    <CardHeader title="Your Submission" />
+                    <Divider />
+                    <CardContent>
+                      <Grid container spacing={2} sx={{ mb: 3 }}>
+                        <Grid item xs={12} sm={6}>
+                          <Box>
+                            <Typography variant="body2" color="text.secondary" gutterBottom>
+                              Status
+                            </Typography>
+                            <Chip
+                              label={getStatusText(submission.status, submission.gradingStatus)}
+                              color={getStatusColor(submission.status, submission.gradingStatus) as any}
+                              icon={
+                                submission.status === 'GRADED' ||
+                                submission.gradingStatus === 'COMPLETED' ? (
+                                  <CheckCircleIcon />
+                                ) : (
+                                  <PendingIcon />
+                                )
+                              }
+                            />
+                          </Box>
+                        </Grid>
+                        {submission.finalScore !== undefined && (
+                          <Grid item xs={12} sm={6}>
+                            <Box>
+                              <Typography variant="body2" color="text.secondary" gutterBottom>
+                                Final Score
+                              </Typography>
+                              <Typography variant="h6" color="success.main">
+                                {submission.finalScore.toFixed(1)}%
+                              </Typography>
+                            </Box>
+                          </Grid>
+                        )}
+                        {submission.submittedAt && (
+                          <Grid item xs={12}>
+                            <Box>
+                              <Typography variant="body2" color="text.secondary" gutterBottom>
+                                Submitted At
+                              </Typography>
+                              <Typography variant="body2">
+                                {new Date(submission.submittedAt).toLocaleString()}
+                              </Typography>
+                            </Box>
+                          </Grid>
+                        )}
+                      </Grid>
+
+                      <Button
+                        variant="outlined"
+                        onClick={() => navigate(`/submissions/${submission.id}/results`)}
+                        fullWidth
+                        sx={{ mb: 2 }}
+                      >
+                        View Grading Results
+                      </Button>
+
+                      <Divider sx={{ my: 2 }} />
+
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        Want to submit a new version?
+                      </Typography>
+
+                      <Stack spacing={1}>
+                        <Button
+                          variant="contained"
+                          startIcon={<CodeIcon />}
+                          onClick={() => setCodespaceDlgOpen(true)}
+                          size="small"
+                        >
+                          Submit from Codespace
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          startIcon={<UploadIcon />}
+                          onClick={() => setFileDlgOpen(true)}
+                          size="small"
+                        >
+                          Upload File
+                        </Button>
+                      </Stack>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+          )}
+        </TabPanel>
+      )}
+
+      <CodespaceSubmissionDialog
+        open={codespaceDlgOpen}
+        onClose={() => setCodespaceDlgOpen(false)}
+        assignmentId={assignmentId || ''}
+        assignmentTitle={assignment.title}
+        onSuccess={handleSubmissionSuccess}
+      />
+
+      <FileSubmissionDialog
+        open={fileDlgOpen}
+        onClose={() => setFileDlgOpen(false)}
+        assignmentId={assignmentId || ''}
+        assignmentTitle={assignment.title}
+        onSuccess={handleSubmissionSuccess}
+      />
+    </Box>
+  );
+}

@@ -2,7 +2,7 @@
   "success": true,
   "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-failing\\index.js",
   "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
-  "executionTime": 43,
+  "executionTime": 66,
   "analysisResults": {
     "success": true,
     "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-failing\\index.js",
@@ -50,7 +50,7 @@
         "actualOutput": "*****\n****\n***\n**\n*",
         "input": "",
         "exitCode": 0,
-        "executionTime": 41,
+        "executionTime": 51,
         "stderr": "",
         "error": null
       }
@@ -77,7 +77,7 @@
             "actualOutput": "*****\n****\n***\n**\n*",
             "input": "",
             "exitCode": 0,
-            "executionTime": 41,
+            "executionTime": 51,
             "stderr": "",
             "error": null
           }

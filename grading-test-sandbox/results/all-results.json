@@ -4,7 +4,7 @@
     "success": true,
     "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-1-perfect\\index.js",
     "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
-    "executionTime": 57,
+    "executionTime": 93,
     "analysisResults": {
       "success": true,
       "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-1-perfect\\index.js",
@@ -52,7 +52,7 @@
           "actualOutput": "Sum: 55\nEvens: 3\n1 2 3 4 5",
           "input": "",
           "exitCode": 0,
-          "executionTime": 45,
+          "executionTime": 59,
           "stderr": "",
           "error": null
         }
@@ -79,7 +79,7 @@
               "actualOutput": "Sum: 55\nEvens: 3\n1 2 3 4 5",
               "input": "",
               "exitCode": 0,
-              "executionTime": 45,
+              "executionTime": 59,
               "stderr": "",
               "error": null
             }
@@ -185,7 +185,7 @@
     "success": true,
     "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-2-partial\\index.js",
     "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
-    "executionTime": 46,
+    "executionTime": 79,
     "analysisResults": {
       "success": true,
       "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-2-partial\\index.js",
@@ -233,7 +233,7 @@
           "actualOutput": "Sum: 55\nEvens: 3\n1 2 3 4 5",
           "input": "",
           "exitCode": 0,
-          "executionTime": 42,
+          "executionTime": 59,
           "stderr": "",
           "error": null
         }
@@ -260,7 +260,7 @@
               "actualOutput": "Sum: 55\nEvens: 3\n1 2 3 4 5",
               "input": "",
               "exitCode": 0,
-              "executionTime": 42,
+              "executionTime": 59,
               "stderr": "",
               "error": null
             }
@@ -366,7 +366,7 @@
     "success": true,
     "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-3-failing\\index.js",
     "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
-    "executionTime": 44,
+    "executionTime": 74,
     "analysisResults": {
       "success": true,
       "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\submission-3-failing\\index.js",
@@ -414,7 +414,7 @@
           "actualOutput": "Sum: 55\nEvens: 3\n1-2-3-4-5",
           "input": "",
           "exitCode": 0,
-          "executionTime": 42,
+          "executionTime": 53,
           "stderr": "",
           "error": null
         }
@@ -441,7 +441,7 @@
               "actualOutput": "Sum: 55\nEvens: 3\n1-2-3-4-5",
               "input": "",
               "exitCode": 0,
-              "executionTime": 42,
+              "executionTime": 53,
               "stderr": "",
               "error": null
             }
@@ -547,7 +547,7 @@
     "success": true,
     "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-failing\\index.js",
     "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
-    "executionTime": 43,
+    "executionTime": 66,
     "analysisResults": {
       "success": true,
       "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-failing\\index.js",
@@ -595,7 +595,7 @@
           "actualOutput": "*****\n****\n***\n**\n*",
           "input": "",
           "exitCode": 0,
-          "executionTime": 41,
+          "executionTime": 51,
           "stderr": "",
           "error": null
         }
@@ -622,7 +622,7 @@
               "actualOutput": "*****\n****\n***\n**\n*",
               "input": "",
               "exitCode": 0,
-              "executionTime": 41,
+              "executionTime": 51,
               "stderr": "",
               "error": null
             }
@@ -728,7 +728,7 @@
     "success": true,
     "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-partial\\index.js",
     "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
-    "executionTime": 45,
+    "executionTime": 66,
     "analysisResults": {
       "success": true,
       "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-partial\\index.js",
@@ -776,7 +776,7 @@
           "actualOutput": "*\n**\n***\n****\n*****",
           "input": "",
           "exitCode": 0,
-          "executionTime": 43,
+          "executionTime": 53,
           "stderr": "",
           "error": null
         }
@@ -803,7 +803,7 @@
               "actualOutput": "*\n**\n***\n****\n*****",
               "input": "",
               "exitCode": 0,
-              "executionTime": 43,
+              "executionTime": 53,
               "stderr": "",
               "error": null
             }
@@ -909,7 +909,7 @@
     "success": true,
     "submission": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-perfect\\index.js",
     "rubric": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-rubrics\\loops-assignment.json",
-    "executionTime": 43,
+    "executionTime": 67,
     "analysisResults": {
       "success": true,
       "filePath": "C:\\Users\\h\\Desktop\\FY\\codespace-learning-platform\\grading-test-sandbox\\test-repos\\triangle-perfect\\index.js",
@@ -957,7 +957,7 @@
           "actualOutput": "*\n**\n***\n****\n*****",
           "input": "",
           "exitCode": 0,
-          "executionTime": 41,
+          "executionTime": 54,
           "stderr": "",
           "error": null
         }
@@ -984,7 +984,7 @@
               "actualOutput": "*\n**\n***\n****\n*****",
               "input": "",
               "exitCode": 0,
-              "executionTime": 41,
+              "executionTime": 54,
               "stderr": "",
               "error": null
             }

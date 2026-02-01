@@ -1,0 +1,36 @@
+{
+  "name": "GenStar Triangle Pattern",
+  "description": "Write a program using nested loops to print a number triangle pattern",
+  "language": "Java",
+  "expectedOutput": "1\n12\n123\n1234\n12345",
+  "rubric": {
+    "outputCorrectness": 60,
+    "codeQuality": {
+      "nestedLoops": 20,
+      "noHardcoding": 10,
+      "noStringConstants": 10
+    },
+    "requirements": {
+      "requireNestedLoops": true,
+      "requireLoops": true,
+      "detectHardcoded": [
+        "println(\"1\")",
+        "println(\"12\")",
+        "println(\"123\")",
+        "println(\"1234\")",
+        "println(\"12345\")"
+      ],
+      "detectStringConstants": [
+        "base = \"12345\"",
+        "String\\s+\\w+\\s*=\\s*\"12345\""
+      ]
+    }
+  },
+  "expectedGrades": {
+    "GS_correct.java": 100,
+    "GS_Constant.java": 70,
+    "GS_Hardcode.java": 70,
+    "GS_OffByOne.java": 88,
+    "GS_Reverse.java": 0
+  }
+}

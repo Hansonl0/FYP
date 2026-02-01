@@ -1,7 +1,9 @@
 import { PrismaClient, GradingStatus, RubricType } from '@prisma/client';
 import githubActionsExecutor from './github-actions-executor.service';
+import { AutoGradingService } from './auto-grading.service';
 
 const prisma = new PrismaClient();
+const autoGradingService = new AutoGradingService();
 
 // Check if auto-grading is globally enabled
 const isAutoGradingEnabled = (): boolean => {
@@ -71,14 +73,31 @@ export class GradingService {
 
       console.log(`[GRADING] Starting auto-grading for submission ${submissionId}`);
 
-      // Check if submission has a repository URL for GitHub Actions execution
-      if (submission.repoUrl) {
-        // Use GitHub Actions for execution
-        await this.executeWithGitHubActions(submission, submissionId);
-        return; // Webhook will complete the grading
+      // Check if submission has a repository URL or file content
+      if (submission.repoUrl || submission.fileContent) {
+        // Use enhanced sandbox grading
+        try {
+          const result = await autoGradingService.gradeSubmission(submissionId);
+          
+          console.log(`[GRADING] Sandbox grading completed for submission ${submissionId}`);
+          console.log(`[GRADING] Score: ${result.score}%, Counterexamples: ${result.counterexamples?.length || 0}`);
+          
+          return; // Grading completed by sandbox
+        } catch (error: any) {
+          console.error(`[GRADING] Sandbox grading failed, falling back to GitHub Actions:`, error);
+          
+          // If sandbox fails and we have a repo URL, try GitHub Actions
+          if (submission.repoUrl) {
+            await this.executeWithGitHubActions(submission, submissionId);
+            return;
+          }
+          
+          // If no repo URL, re-throw error
+          throw error;
+        }
       }
 
-      // Fall back to simulated grading (for legacy/testing)
+      // Fall back to simulated grading (for legacy/testing without code)
       const gradingResults: Array<{
         rubricId: string;
         score: number;

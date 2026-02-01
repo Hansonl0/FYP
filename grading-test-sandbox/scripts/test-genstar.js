@@ -78,9 +78,10 @@ async function testSubmission(submission) {
       console.log('─'.repeat(40));
       console.log();
       
-      // Compare output
-      const actualOutput = result.output.trim();
-      const outputMatches = actualOutput === expectedOutput.trim();
+      // Compare output - normalize line endings and trim
+      const actualOutput = result.output.trim().replace(/\r\n/g, '\n');
+      const expectedNormalized = expectedOutput.trim().replace(/\r\n/g, '\n');
+      const outputMatches = actualOutput === expectedNormalized;
       
       if (outputMatches) {
         console.log('✅ OUTPUT MATCH: PASS');
@@ -101,7 +102,7 @@ async function testSubmission(submission) {
         console.log();
         
         // Calculate partial score
-        const expectedLines = expectedOutput.split('\n');
+        const expectedLines = expectedNormalized.split('\n');
         const actualLines = actualOutput.split('\n');
         const matchingLines = actualLines.filter((line, i) => 
           i < expectedLines.length && line === expectedLines[i]

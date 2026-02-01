@@ -139,7 +139,7 @@ export default function AssignmentDetail() {
       setLoading(true);
       setError('');
 
-      const assignResponse = await api.get(`/modules/${moduleId}/assignments/${assignmentId}`);
+      const assignResponse = await api.get(`/assignments/${assignmentId}`);
       setAssignment(assignResponse.data.assignment);
 
       try {
@@ -152,7 +152,7 @@ export default function AssignmentDetail() {
       if (isInstructor) {
         try {
           const submissionsResponse = await api.get(
-            `/assignments/${assignmentId}/submissions?includeStudents=true`
+            `/assignments/${assignmentId}/submissions`
           );
           setSubmissions(submissionsResponse.data.submissions || []);
         } catch (err: any) {
@@ -161,9 +161,12 @@ export default function AssignmentDetail() {
       } else {
         try {
           const submissionsResponse = await api.get(
-            `/assignments/${assignmentId}/submissions/me`
+            `/assignments/student/me`
           );
-          setSubmissions(submissionsResponse.data.submissions ? [submissionsResponse.data.submissions] : []);
+          // Filter to only this assignment's submission
+          const allSubmissions = submissionsResponse.data.submissions || [];
+          const filtered = allSubmissions.filter((sub: any) => sub.assignmentId === assignmentId);
+          setSubmissions(filtered);
         } catch (err: any) {
           console.log('No submission for this student yet');
         }
